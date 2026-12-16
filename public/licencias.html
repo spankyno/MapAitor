@@ -2,32 +2,96 @@
 <html lang="es">
 <head>
   <meta charset="utf-8" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'self'; form-action 'none'" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://aitors-hub-dashboard.asanchezgu.workers.dev; style-src 'unsafe-inline'; img-src 'self' data: https://aitors-hub-dashboard.asanchezgu.workers.dev; connect-src 'self' https://aitors-hub-dashboard.asanchezgu.workers.dev; font-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Licencias — MapAitor</title>
+  <meta name="description" content="Licencia MIT de MapAitor y atribuciones de datos y librerías: OpenStreetMap (ODbL), OpenFreeMap, Open-Meteo, Nominatim y librerías de código abierto." />
+  <link rel="canonical" href="https://mapaitor.pages.dev/licencias.html" />
+  <meta name="robots" content="index, follow" />
+  <meta name="theme-color" content="#b84a2b" />
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <meta property="og:type" content="website" />
+  <meta property="og:locale" content="es_ES" />
+  <meta property="og:site_name" content="MapAitor" />
+  <meta property="og:title" content="Licencias — MapAitor" />
+  <meta property="og:description" content="Código bajo licencia MIT; datos del mapa © OpenStreetMap contributors bajo ODbL." />
+  <meta property="og:url" content="https://mapaitor.pages.dev/licencias.html" />
+  <meta property="og:image" content="https://mapaitor.pages.dev/og-image.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:image" content="https://mapaitor.pages.dev/og-image.png" />
+  <script src="https://aitors-hub-dashboard.asanchezgu.workers.dev/tracker.js" data-app="mapaitor" data-key="ak_a01e74ae6dc64a52977f18afc2205cbd" async></script>
   <style>
-    body { font-family: system-ui, Arial, sans-serif; max-width: 760px; margin: 40px auto; padding: 0 20px; line-height: 1.6; color: #33302a; background: #f3efe6; }
-    h1 { font-family: Georgia, serif; }
-    a { color: #c2512f; }
+    body { font-family: system-ui, Arial, sans-serif; max-width: 760px; margin: 40px auto; padding: 0 20px 44px; line-height: 1.6; color: #33302a; background: #f6f0e3; }
+    h1, h2 { font-family: Georgia, serif; }
+    a { color: #b84a2b; }
+    pre { white-space: pre-wrap; background: #fffdf8; border: 1px solid #e3dac7; border-radius: 14px; padding: 20px; font-size: 13.5px; line-height: 1.55; }
+    footer { margin-top: 36px; border-top: 1px solid #e3dac7; padding-top: 18px; color: #6f675a; font-size: 13.5px; }
+    footer nav { display: flex; flex-wrap: wrap; gap: 8px 18px; margin-bottom: 10px; }
+    footer a { color: #6f675a; font-weight: 550; text-decoration: none; }
+    footer a:hover { color: #b84a2b; text-decoration: underline; }
   </style>
 </head>
 <body>
+  <main>
   <h1>Licencias y atribuciones</h1>
+  <h2>Código de MapAitor: licencia MIT</h2>
+  <p>El código de MapAitor se publica bajo la licencia MIT estándar
+  (archivo <code>LICENSE</code> del repositorio):</p>
+  <pre>MIT License
+
+Copyright (c) 2026 Aitor Sánchez Gutiérrez
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.</pre>
+  <h2>Datos y servicios</h2>
   <p><strong>Datos del mapa:</strong> © OpenStreetMap contributors, disponibles bajo la
   <a href="https://www.openstreetmap.org/copyright">Open Database License (ODbL)</a>.
-  Las teselas vectoriales las sirve <a href="https://openfreemap.org">OpenFreeMap</a>
+  La licencia MIT del código no cambia la licencia de los datos: el crédito
+  «© OpenStreetMap contributors» debe mantenerse en el mapa y en las imágenes
+  generadas. Las teselas vectoriales las sirve
+  <a href="https://openfreemap.org">OpenFreeMap</a>
   (© OpenMapTiles, datos de OpenStreetMap). El buscador de lugares usa la
   <a href="https://open-meteo.com/en/docs/geocoding-api">API de geocodificación
   de Open-Meteo</a> (datos GeoNames, CC BY 4.0) y, para calles y lugares
   exactos al pulsar Intro, <a href="https://nominatim.openstreetmap.org">Nominatim</a>
   sobre datos OpenStreetMap.</p>
+  <h2>Librerías</h2>
   <p><strong>Librerías de código abierto utilizadas:</strong> MapLibre GL JS (BSD-3-Clause),
   Rough.js (MIT), fast-xml-parser (MIT), JSZip (MIT/GPL-3.0), exifr (MIT),
-  fit-file-parser (MIT), pdf-lib (MIT) y qrcode (MIT). Los textos completos de
-  cada licencia están en el archivo LICENSES.md del repositorio.</p>
+  fit-file-parser (MIT), pdf-lib (MIT) y qrcode (MIT). El detalle está en el
+  archivo LICENSES.md del repositorio.</p>
   <p><strong>Tus archivos:</strong> las rutas y fotos que añades se procesan en tu
   navegador y no se suben a ningún servidor. El diseño se guarda automáticamente
   en tu propio navegador.</p>
   <p><a href="/">Volver a MapAitor</a></p>
+  </main>
+  <footer>
+    <nav aria-label="Enlaces del pie de página">
+      <a href="/acerca-de.html">Acerca de</a>
+      <a href="https://aitorsanchez.pages.dev/" target="_blank" rel="noopener noreferrer">Blog</a>
+      <a href="https://aitorhub.vercel.app/" target="_blank" rel="noopener noreferrer">Aitor Hub</a>
+      <a href="https://aitorsanchez.pages.dev/contacto/" target="_blank" rel="noopener noreferrer">Contacto</a>
+      <a href="/privacidad.html">Privacidad</a>
+      <a href="/licencias.html">Licencias</a>
+    </nav>
+    <div>Autor: Aitor Sánchez Gutiérrez. © 2026 - Todos los derechos reservados.</div>
+  </footer>
 </body>
 </html>

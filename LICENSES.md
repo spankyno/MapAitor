@@ -38,6 +38,12 @@ distribuidos por npm.
 
 ## Código de MapAitor
 
-Código, estilos, textos y recursos gráficos de MapAitor son propios de
-su autor. Es una reimplementación limpia e independiente, sin código ni
-recursos de terceros más allá de las librerías y datos citados arriba.
+El código de MapAitor se publica bajo la **licencia MIT** estándar
+(archivo `LICENSE` del repositorio), Copyright (c) 2026 Aitor Sánchez
+Gutiérrez. La MIT cubre el código, los estilos, los textos y los
+recursos gráficos propios; **no** cambia la licencia de los datos del
+mapa, que siguen siendo © OpenStreetMap contributors bajo la ODbL, con
+el crédito «© OpenStreetMap contributors» siempre visible en el mapa y
+en las imágenes generadas. Es una reimplementación limpia e
+independiente, sin código ni recursos de terceros más allá de las
+librerías y datos citados arriba.

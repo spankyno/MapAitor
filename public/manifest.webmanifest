@@ -1,0 +1,15 @@
+{
+  "name": "MapAitor — Mapas póster dibujados a mano",
+  "short_name": "MapAitor",
+  "description": "Convierte cualquier lugar en un mapa póster con estética dibujada a mano. Gratis, en español y sin registro.",
+  "lang": "es",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#f6f0e3",
+  "theme_color": "#b84a2b",
+  "icons": [
+    { "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "/og-image.png", "sizes": "1200x630", "type": "image/png", "purpose": "any" }
+  ]
+}

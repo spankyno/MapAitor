@@ -3,7 +3,7 @@
 
 import { Map as MapaLibre } from 'maplibre-gl';
 import './estilos-ui.css';
-import { dibujarAdornos } from './adornos';
+import { cajaNota, dibujarAdornos, puntoEnCaja } from './adornos';
 import { buscarExacto, buscarLugares } from './buscador';
 import type { ResultadoLugar } from './buscador';
 import { leerArchivoCapa, limitesCapa } from './capas';
@@ -98,18 +98,37 @@ const mapa = new MapaLibre({
 });
 registrarPatrones(mapa);
 mapa.touchZoomRotate.disableRotation();
+// Pan explícito con ratón para encuadrar: arrastrar el mapa lo desplaza.
+// El lienzo de adornos tiene pointer-events: none y nunca lo intercepta;
+// solo se desactiva temporalmente mientras se arrastra una nota o si el
+// usuario bloquea el encuadre.
+mapa.dragPan.enable();
+mapa.scrollZoom.enable();
+mapa.doubleClickZoom.enable();
+mapa.keyboard.enable();
 
 const lienzoAdornos = $<HTMLCanvasElement>('adornos');
+let notaResaltadaId: string | null = null;
 
 function redibujarAdornos(): void {
   const contenedor = $('mapa-zona');
   const dpr = window.devicePixelRatio || 1;
   const ancho = contenedor.clientWidth;
   const alto = contenedor.clientHeight;
-  if (lienzoAdornos.width !== ancho * dpr || lienzoAdornos.height !== alto * dpr) {
-    lienzoAdornos.width = ancho * dpr;
-    lienzoAdornos.height = alto * dpr;
+  if (ancho === 0 || alto === 0) return;
+  // El lienzo se dimensiona en píxeles de dispositivo para nitidez, pero
+  // su tamaño CSS es exactamente el del contenedor (ver estilos-ui.css).
+  // Sin ese tamaño CSS, con escala de pantalla distinta de 100 % el
+  // navegador mostraba el lienzo más grande que el mapa y las capas
+  // (GPX, fotos, notas) quedaban desplazadas y no cuadraban al hacer zoom.
+  const anchoPx = Math.round(ancho * dpr);
+  const altoPx = Math.round(alto * dpr);
+  if (lienzoAdornos.width !== anchoPx || lienzoAdornos.height !== altoPx) {
+    lienzoAdornos.width = anchoPx;
+    lienzoAdornos.height = altoPx;
   }
+  lienzoAdornos.style.width = `${ancho}px`;
+  lienzoAdornos.style.height = `${alto}px`;
   const ctx = lienzoAdornos.getContext('2d')!;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.clearRect(0, 0, ancho, alto);
@@ -118,6 +137,17 @@ function redibujarAdornos(): void {
     escala: 1,
     estilo: { ...estilo, paleta: paletaEfectiva(estilo, estado.paletaPersonalizada) },
     alCargarFoto: redibujarAdornos,
+    notaResaltadaId,
+  });
+}
+
+let redibujoPendiente = false;
+function programarRedibujo(): void {
+  if (redibujoPendiente) return;
+  redibujoPendiente = true;
+  requestAnimationFrame(() => {
+    redibujoPendiente = false;
+    redibujarAdornos();
   });
 }
 
@@ -163,7 +193,7 @@ mapa.on('move', () => {
   estado.centro = [centro.lng, centro.lat];
   estado.zoom = mapa.getZoom();
   estado.rotacion = mapa.getBearing();
-  redibujarAdornos();
+  programarRedibujo();
   actualizarEstadoMapa();
   sincronizarRotacion();
 });
@@ -172,6 +202,10 @@ mapa.on('moveend', () => {
   programarMiniaturas();
 });
 mapa.on('resize', redibujarAdornos);
+// Redibujo garantizado en cualquier cambio de cámara, no solo en move.
+mapa.on('zoom', programarRedibujo);
+mapa.on('rotate', programarRedibujo);
+mapa.on('pitch', programarRedibujo);
 mapa.on('load', () => {
   redibujarAdornos();
   programarMiniaturas();
@@ -212,53 +246,76 @@ function notaEnPunto(x: number, y: number) {
     const nota = estado.notas[i];
     const p = mapa.project([nota.lng, nota.lat]);
     ctx.font = `${nota.tamano}px ${FUENTES_CSS.manuscrita}`;
-    const ancho = Math.max(ctx.measureText(nota.texto).width, 30);
-    if (Math.abs(x - p.x) <= ancho / 2 + 8 && y >= p.y - nota.tamano && y <= p.y + nota.tamano * 0.8) {
-      return nota;
-    }
+    const caja = cajaNota(p, ctx.measureText(nota.texto).width, nota.tamano);
+    if (puntoEnCaja(caja, x, y)) return nota;
   }
   return null;
 }
 
 let notaArrastrada: (typeof estado.notas)[number] | null = null;
+let desplazamientoAgarre = { x: 0, y: 0 };
 const zonaMapa = $('mapa-zona');
 
-zonaMapa.addEventListener('mousedown', (evento) => {
+zonaMapa.addEventListener('pointerdown', (evento) => {
   if (colocandoNota || bloqueado || evento.button !== 0) return;
   const rect = zonaMapa.getBoundingClientRect();
-  const nota = notaEnPunto(evento.clientX - rect.left, evento.clientY - rect.top);
-  if (!nota) return;
+  const x = evento.clientX - rect.left;
+  const y = evento.clientY - rect.top;
+  const nota = notaEnPunto(x, y);
+  if (!nota) return; // sin nota bajo el ratón, el pan del mapa sigue libre
   evento.preventDefault();
   evento.stopPropagation();
+  const centro = mapa.project([nota.lng, nota.lat]);
+  // Se conserva el punto exacto de agarre: la nota no salta al cursor.
+  desplazamientoAgarre = { x: x - centro.x, y: y - centro.y };
   notaArrastrada = nota;
+  notaResaltadaId = nota.id;
   mapa.dragPan.disable();
   zonaMapa.classList.add('arrastrando-nota');
+  zonaMapa.setPointerCapture?.(evento.pointerId);
+  redibujarAdornos();
 });
 
-window.addEventListener('mousemove', (evento) => {
+window.addEventListener('pointermove', (evento) => {
   const rect = zonaMapa.getBoundingClientRect();
   const x = evento.clientX - rect.left;
   const y = evento.clientY - rect.top;
   if (notaArrastrada) {
-    const lngLat = mapa.unproject([x, y]);
+    const lngLat = mapa.unproject([
+      x - desplazamientoAgarre.x,
+      y - desplazamientoAgarre.y,
+    ]);
     notaArrastrada.lng = lngLat.lng;
     notaArrastrada.lat = lngLat.lat;
-    redibujarAdornos();
+    programarRedibujo();
     return;
   }
-  // Cursor de agarre al pasar sobre una nota.
+  // Resalte con asa y cursor de agarre al pasar sobre una nota.
   if (!colocandoNota && !bloqueado && x >= 0 && y >= 0 && x <= rect.width && y <= rect.height) {
-    zonaMapa.classList.toggle('sobre-nota', notaEnPunto(x, y) !== null);
+    const nota = notaEnPunto(x, y);
+    zonaMapa.classList.toggle('sobre-nota', nota !== null);
+    const nuevoId = nota?.id ?? null;
+    if (nuevoId !== notaResaltadaId) {
+      notaResaltadaId = nuevoId;
+      programarRedibujo();
+    }
+  } else if (notaResaltadaId !== null) {
+    notaResaltadaId = null;
+    zonaMapa.classList.remove('sobre-nota');
+    programarRedibujo();
   }
 });
 
-window.addEventListener('mouseup', () => {
+function terminarArrastreNota(): void {
   if (!notaArrastrada) return;
   notaArrastrada = null;
   zonaMapa.classList.remove('arrastrando-nota');
   if (!bloqueado) mapa.dragPan.enable();
+  redibujarAdornos();
   cambiado(); // autoguardado, enlace y exportación ya llevan la nueva posición
-});
+}
+window.addEventListener('pointerup', terminarArrastreNota);
+window.addEventListener('pointercancel', terminarArrastreNota);
 
 // --- Miniaturas de estilo sobre el encuadre actual (mejora 9) ---------------
 
@@ -822,8 +879,19 @@ $<HTMLInputElement>('archivo-capas').addEventListener('change', async (evento) =
   renderizarListas();
   redibujarAdornos();
   cambiado();
+  // Encuadrar la primera capa nueva para verla alineada sobre el mapa.
+  const nueva = estado.capas[estado.capas.length - 1];
+  if (nueva && errores.length === 0) {
+    const limites = limitesCapa(nueva);
+    if (limites) {
+      mapa.fitBounds(
+        [[limites[0], limites[1]], [limites[2], limites[3]]],
+        { padding: 50, duration: 800 },
+      );
+    }
+  }
   if (errores.length > 0) mensaje(errores.join(' '));
-  else if (archivos.length > 0) mensaje('Capa añadida. Solo se dibuja: no se calcula nada con ella.', true);
+  else if (archivos.length > 0) mensaje('Capa añadida y encuadrada. Solo se dibuja: no se calcula nada con ella.', true);
 });
 
 $('btn-anadir-fotos').addEventListener('click', () => $('archivo-fotos').click());

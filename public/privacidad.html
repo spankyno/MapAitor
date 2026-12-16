@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://aitors-hub-dashboard.asanchezgu.workers.dev; style-src 'unsafe-inline'; img-src 'self' data: https://aitors-hub-dashboard.asanchezgu.workers.dev; connect-src 'self' https://aitors-hub-dashboard.asanchezgu.workers.dev; font-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Política de privacidad — MapAitor</title>
+  <meta name="description" content="Política de privacidad de MapAitor: tus rutas y fotos se procesan en tu navegador y no se suben; analítica propia mínima y servicios de mapa y búsqueda explicados." />
+  <link rel="canonical" href="https://mapaitor.pages.dev/privacidad.html" />
+  <link rel="alternate" hreflang="es" href="https://mapaitor.pages.dev/privacidad.html" />
+  <link rel="alternate" hreflang="x-default" href="https://mapaitor.pages.dev/privacidad.html" />
+  <meta name="robots" content="index, follow" />
+  <meta name="theme-color" content="#b84a2b" />
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <meta property="og:type" content="website" />
+  <meta property="og:locale" content="es_ES" />
+  <meta property="og:site_name" content="MapAitor" />
+  <meta property="og:title" content="Política de privacidad — MapAitor" />
+  <meta property="og:description" content="Tus rutas y fotos no salen de tu navegador. Analítica propia mínima, sin cuentas ni cookies publicitarias." />
+  <meta property="og:url" content="https://mapaitor.pages.dev/privacidad.html" />
+  <meta property="og:image" content="https://mapaitor.pages.dev/og-image.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="MapAitor: mapa póster de Burgos dibujado a mano con una ruta marcada" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Política de privacidad — MapAitor" />
+  <meta name="twitter:description" content="Tus rutas y fotos no salen de tu navegador." />
+  <meta name="twitter:image" content="https://mapaitor.pages.dev/og-image.png" />
+  <script src="https://aitors-hub-dashboard.asanchezgu.workers.dev/tracker.js" data-app="mapaitor" data-key="ak_a01e74ae6dc64a52977f18afc2205cbd" async></script>
+  <style>
+    body{font-family:system-ui,"Segoe UI",Roboto,Arial,sans-serif;max-width:820px;margin:0 auto;padding:36px 22px 44px;line-height:1.65;color:#2b2721;background:#f6f0e3}
+    h1{font-family:Georgia,serif;line-height:1.2} h2{font-family:Georgia,serif;margin-top:32px}
+    a{color:#b84a2b} .resumen{background:#fffdf8;border:1px solid #e3dac7;border-radius:16px;padding:20px 24px}
+    footer{margin-top:36px;border-top:1px solid #e3dac7;padding-top:18px;color:#6f675a;font-size:13.5px}
+    footer nav{display:flex;flex-wrap:wrap;gap:8px 18px;margin-bottom:10px}
+    footer a{color:#6f675a;font-weight:550;text-decoration:none} footer a:hover{color:#b84a2b;text-decoration:underline}
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Política de Privacidad</h1>
+    <p><strong>Última actualización:</strong> 16/12/2026</p>
+    <div class="resumen">
+      <p><strong>En resumen:</strong> en MapAitor tus rutas (GPX y demás capas) y tus
+      fotos se procesan <strong>en tu navegador y no se suben a ningún servidor</strong>.
+      No hay cuentas ni cookies publicitarias. El diseño se guarda automáticamente
+      en tu propio navegador. Solo salen de tu equipo las consultas necesarias para
+      dibujar el mapa, buscar lugares y una analítica propia mínima de visitas.</p>
+    </div>
+
+    <h2>1. Responsable del tratamiento</h2>
+    <p>El responsable del tratamiento de los datos personales es:</p>
+    <p><strong>Aitor Sánchez Gutiérrez</strong><br />
+    Correo electrónico de contacto: <a href="mailto:blog.cottage627@passinbox.com">blog.cottage627@passinbox.com</a><br />
+    Sitio web: <a href="https://aitorsanchez.pages.dev/contacto">https://aitorsanchez.pages.dev/contacto</a></p>
+
+    <h2>2. Datos que recogemos</h2>
+    <p>Cuando visitas MapAitor, se recoge la siguiente información mediante el
+    script de analítica privada alojado en Cloudflare Workers:</p>
+    <ul>
+      <li>Dirección IP</li>
+      <li>Navegador y sistema operativo (extraídos del User-Agent)</li>
+      <li>URL de la página visitada</li>
+      <li>Fecha y hora de la visita / última actividad</li>
+      <li>Identificador de sesión generado a partir de un hash (SHA-256 de <code>app_id + IP + User-Agent</code>)</li>
+    </ul>
+    <p>No se recogen nombres, correos electrónicos, datos de formularios ni ninguna
+    otra información identificativa directa, salvo que el usuario la facilite
+    voluntariamente a través de formularios de contacto u otros medios.</p>
+    <p><strong>Tus archivos no se recogen:</strong> las capas que añades (GPX, KML,
+    KMZ, GeoJSON, TCX, FIT) y las fotos georreferenciadas se leen y dibujan
+    localmente en tu navegador; no se suben, no se almacenan en ningún servidor y
+    no se incluyen en el enlace compartido. El autoguardado del diseño y el
+    proyecto que descargas quedan en tu propio equipo.</p>
+
+    <h2>3. Servicios de mapa y búsqueda</h2>
+    <p>Para funcionar, MapAitor consulta estos servicios gratuitos, que reciben tu
+    dirección IP y la consulta realizada, como cualquier petición web:</p>
+    <ul>
+      <li><strong>OpenFreeMap</strong> (teselas vectoriales con datos de
+      OpenStreetMap): recibe las zonas del mapa que visualizas para servir las teselas.</li>
+      <li><strong>Open-Meteo</strong> (autocompletado de ciudades y pueblos):
+      recibe el texto que escribes en el buscador.</li>
+      <li><strong>Nominatim</strong> (OpenStreetMap Foundation): solo cuando pulsas
+      Intro para una búsqueda exacta, recibe ese texto.</li>
+      <li><strong>Cloudflare Pages</strong> aloja la aplicación y
+      <strong>Cloudflare Workers</strong> con base de datos <strong>D1</strong>
+      aloja la analítica propia descrita en esta política.</li>
+    </ul>
+
+    <h2>4. Finalidad del tratamiento</h2>
+    <p>Los datos se tratan exclusivamente con las siguientes finalidades:</p>
+    <ul>
+      <li>Elaborar estadísticas de uso del sitio web (número de visitas, páginas más vistas, navegadores, sistemas operativos y países de origen).</li>
+      <li>Detectar y prevenir abusos o usos indebidos.</li>
+      <li>Mejorar el funcionamiento y la experiencia del sitio.</li>
+    </ul>
+    <p>No se utilizan con fines publicitarios ni se venden a terceros.</p>
+
+    <h2>5. Base legal</h2>
+    <p>El tratamiento se basa en el <strong>interés legítimo</strong> del responsable
+    (artículo 6.1.f del RGPD) para conocer el uso de su sitio web y mejorar el
+    servicio, siempre que no prevalezcan los derechos e intereses del interesado.</p>
+    <p>Si en el futuro se implementara un banner de cookies o se solicitara
+    consentimiento explícito, se indicará en esta política.</p>
+
+    <h2>6. Conservación de los datos</h2>
+    <p>Los datos de visitas se conservan durante el tiempo necesario para cumplir
+    las finalidades descritas y, como máximo, <strong>24 meses</strong> desde la
+    última actividad registrada. Transcurrido ese plazo se eliminan o se anonimizan
+    de forma irreversible.</p>
+
+    <h2>7. Destinatarios y encargados del tratamiento</h2>
+    <p>Los datos de analítica se almacenan y procesan en la infraestructura de
+    <strong>Cloudflare, Inc.</strong> (Workers y base de datos D1), que actúa como
+    encargado del tratamiento. Cloudflare Pages aloja la aplicación. Las consultas
+    de mapa y búsqueda llegan a OpenFreeMap, Open-Meteo y Nominatim según lo
+    descrito en el apartado 3.</p>
+    <p>Cloudflare cuenta con las garantías adecuadas conforme al RGPD (incluidas
+    Cláusulas Contractuales Tipo y medidas de seguridad técnicas y organizativas).</p>
+    <p>No se ceden datos a otros terceros, salvo obligación legal.</p>
+
+    <h2>8. Transferencias internacionales</h2>
+    <p>Cloudflare tiene servidores en Estados Unidos y en otros países. Las
+    transferencias se realizan con las garantías previstas en el RGPD (Cláusulas
+    Contractuales Tipo de la Comisión Europea y demás medidas complementarias).</p>
+
+    <h2>9. Derechos de los interesados</h2>
+    <p>Puedes ejercer en cualquier momento los siguientes derechos:</p>
+    <ul>
+      <li>Acceso</li>
+      <li>Rectificación</li>
+      <li>Supresión («derecho al olvido»)</li>
+      <li>Limitación del tratamiento</li>
+      <li>Oposición</li>
+      <li>Portabilidad</li>
+    </ul>
+    <p>Para ejercerlos, envía un correo a
+    <a href="mailto:blog.cottage627@passinbox.com">blog.cottage627@passinbox.com</a>
+    indicando el derecho que deseas ejercer y aportando la información necesaria
+    para localizar tus datos (por ejemplo, la dirección IP o el periodo aproximado
+    de la visita).</p>
+    <p>También tienes derecho a presentar una reclamación ante la Agencia Española
+    de Protección de Datos (<a href="https://www.aepd.es/">www.aepd.es</a>).</p>
+
+    <h2>10. Cookies y tecnologías similares</h2>
+    <p>Este sitio utiliza un script de seguimiento propio que se carga desde el
+    dominio del panel de analítica. Este script no instala cookies de terceros ni
+    realiza seguimiento publicitario. El autoguardado del diseño usa el
+    almacenamiento local de tu navegador y no sale de tu equipo; puedes borrarlo
+    limpiando los datos del sitio en tu navegador.</p>
+    <p>Si el navegador tiene activado el bloqueo de scripts o se utiliza una
+    extensión de privacidad, el seguimiento puede no ejecutarse.</p>
+
+    <h2>11. Seguridad</h2>
+    <p>Se aplican medidas técnicas y organizativas adecuadas para proteger los datos
+    contra el acceso no autorizado, la pérdida o la alteración (incluyendo el uso
+    de API keys de alta entropía, sentencias preparadas, rate limiting y cabeceras
+    de seguridad).</p>
+
+    <h2>12. Cambios en la política</h2>
+    <p>Nos reservamos el derecho a modificar esta Política de Privacidad para
+    adaptarla a cambios legislativos o de funcionamiento. La versión actualizada se
+    publicará en esta misma página con la fecha de la última revisión.</p>
+  </main>
+  <footer>
+    <nav aria-label="Enlaces del pie de página">
+      <a href="/acerca-de.html">Acerca de</a>
+      <a href="https://aitorsanchez.pages.dev/" target="_blank" rel="noopener noreferrer">Blog</a>
+      <a href="https://aitorhub.vercel.app/" target="_blank" rel="noopener noreferrer">Aitor Hub</a>
+      <a href="https://aitorsanchez.pages.dev/contacto/" target="_blank" rel="noopener noreferrer">Contacto</a>
+      <a href="/privacidad.html">Privacidad</a>
+      <a href="/licencias.html">Licencias</a>
+    </nav>
+    <div>Autor: Aitor Sánchez Gutiérrez. © 2026 - Todos los derechos reservados.</div>
+  </footer>
+</body>
+</html>

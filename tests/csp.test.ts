@@ -39,7 +39,24 @@ function hostsUsadosEnCodigo(): string[] {
 
 describe('CSP coherente con el código', () => {
   it('connect-src de _headers permite exactamente los hosts usados', () => {
-    expect(hostsDeConnectSrc(cspDeCabecera())).toEqual(["'self'", ...hostsUsadosEnCodigo()]);
+    // Hosts del código (teselas + buscadores) y el del tracker propio de
+    // Aitor, que va insertado en el HTML y hace beacon a su propio host.
+    expect(hostsDeConnectSrc(cspDeCabecera())).toEqual([
+      "'self'",
+      'https://aitors-hub-dashboard.asanchezgu.workers.dev',
+      ...hostsUsadosEnCodigo(),
+    ].sort());
+  });
+
+  it('script-src permite el tracker y nada más externo', () => {
+    for (const csp of [cspDeCabecera(), cspDeMeta()]) {
+      const directiva = csp.split(';').map((d) => d.trim())
+        .find((d) => d.startsWith('script-src'))!;
+      expect(directiva.split(/\s+/).slice(1).sort()).toEqual([
+        "'self'", 'blob:',
+        'https://aitors-hub-dashboard.asanchezgu.workers.dev',
+      ].sort());
+    }
   });
 
   it('connect-src de la meta de index.html coincide con la cabecera', () => {

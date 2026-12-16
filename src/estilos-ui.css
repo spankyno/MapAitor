@@ -142,7 +142,7 @@ kbd {
 }
 .marca-simbolo .icono { width: 24px; height: 24px; }
 .marca-textos { display: flex; flex-direction: column; line-height: 1.15; }
-.marca-nombre { font-family: var(--fuente-titular); font-size: 23px; font-weight: 700; letter-spacing: 0.01em; }
+.marca-nombre { font-family: var(--fuente-titular); font-size: 23px; font-weight: 700; letter-spacing: 0.01em; margin: 0; }
 .marca-lema { color: var(--texto-suave); font-size: 12px; letter-spacing: 0.04em; }
 
 #buscador { position: relative; flex: 1; max-width: 540px; margin: 0 auto; }
@@ -252,7 +252,18 @@ kbd {
   overflow: hidden; background: #e8e2d2;
 }
 #mapa { position: absolute; inset: 0; }
-#adornos { position: absolute; inset: 0; pointer-events: none; }
+#adornos {
+  position: absolute; inset: 0;
+  /* Tamaño CSS exacto del contenedor: sin esto, el lienzo se mostraba
+     a su tamaño en píxeles de dispositivo y las capas/notas quedaban
+     desplazadas del mapa en pantallas con escala distinta de 100 %. */
+  width: 100%; height: 100%;
+  pointer-events: none; /* nunca intercepta el pan ni el zoom del mapa */
+}
+#mapa-zona { cursor: grab; }
+#mapa-zona:active { cursor: grabbing; }
+#mapa .maplibregl-canvas { cursor: grab; }
+#mapa .maplibregl-canvas:active { cursor: grabbing; }
 #credito {
   position: absolute; right: 9px; bottom: 8px; z-index: 5;
   font-size: 11px; color: #3d382f;
@@ -531,11 +542,15 @@ input[type="range"]::-moz-range-thumb {
 #salida-pixeles { font-variant-numeric: tabular-nums; }
 
 #pie-panel {
-  display: flex; justify-content: space-between; align-items: center; gap: 10px;
-  padding: 11px 18px; border-top: 1px solid var(--borde);
+  padding: 12px 18px 14px; border-top: 1px solid var(--borde);
   font-size: 12px; color: var(--texto-suave);
+  display: flex; flex-direction: column; gap: 8px;
 }
-#pie-panel a { color: var(--texto-suave); }
+#pie-panel nav { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; }
+#pie-panel a { color: var(--texto-suave); text-decoration: none; font-weight: 550; }
+#pie-panel a:hover { color: var(--acento); text-decoration: underline; }
+#pie-panel .copyright { line-height: 1.5; }
+#pie-panel .pie-fila { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
 .atajos { display: flex; align-items: center; gap: 6px; }
 
 .maplibregl-ctrl-attrib { display: none; } /* el crédito ya va en #credito */

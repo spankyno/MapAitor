@@ -2,20 +2,50 @@
 <html lang="es">
 <head>
   <meta charset="utf-8" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' blob:; worker-src 'self' blob:; child-src blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://tiles.openfreemap.org; connect-src 'self' https://tiles.openfreemap.org https://geocoding-api.open-meteo.com https://nominatim.openstreetmap.org; font-src 'self' data: https://tiles.openfreemap.org; object-src 'none'; base-uri 'self'; form-action 'self'" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' blob: https://aitors-hub-dashboard.asanchezgu.workers.dev; worker-src 'self' blob:; child-src blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://tiles.openfreemap.org https://aitors-hub-dashboard.asanchezgu.workers.dev; connect-src 'self' https://tiles.openfreemap.org https://geocoding-api.open-meteo.com https://nominatim.openstreetmap.org https://aitors-hub-dashboard.asanchezgu.workers.dev; font-src 'self' data: https://tiles.openfreemap.org; object-src 'none'; base-uri 'self'; form-action 'self'" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>MapAitor — Mapas póster dibujados a mano</title>
   <meta name="description" content="Convierte cualquier lugar en un mapa póster con estética dibujada a mano. Añade tus rutas GPX y fotos georreferenciadas, elige entre 28 estilos y descárgalo listo para imprimir en A4 apaisado. Gratis, en español y sin registro." />
+  <link rel="canonical" href="https://mapaitor.pages.dev/" />
+  <link rel="alternate" hreflang="es" href="https://mapaitor.pages.dev/" />
+  <link rel="alternate" hreflang="x-default" href="https://mapaitor.pages.dev/" />
+  <meta name="robots" content="index, follow" />
+  <meta name="theme-color" content="#b84a2b" />
+  <meta name="google-site-verification" content="fK2gZcSYwHHPqDFWdIB5WD1eVONqa6kwIFqkRDRyX4g" />
+  <meta name="author" content="Aitor Sánchez Gutiérrez" />
   <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="preconnect" href="https://tiles.openfreemap.org" crossorigin />
+  <meta property="og:type" content="website" />
+  <meta property="og:locale" content="es_ES" />
+  <meta property="og:site_name" content="MapAitor" />
+  <meta property="og:title" content="MapAitor — Mapas póster dibujados a mano" />
+  <meta property="og:description" content="Convierte cualquier lugar en un mapa póster con estética dibujada a mano. 28 estilos, tus rutas GPX y fotos georreferenciadas, A4 apaisado listo para imprimir. Gratis, en español y sin registro." />
+  <meta property="og:url" content="https://mapaitor.pages.dev/" />
+  <meta property="og:image" content="https://mapaitor.pages.dev/og-image.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="MapAitor: mapa póster de Burgos dibujado a mano con una ruta marcada" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="MapAitor — Mapas póster dibujados a mano" />
+  <meta name="twitter:description" content="28 estilos, tus rutas GPX y fotos georreferenciadas, A4 apaisado listo para imprimir. Gratis y sin registro." />
+  <meta name="twitter:image" content="https://mapaitor.pages.dev/og-image.png" />
+  <meta name="twitter:image:alt" content="MapAitor: mapa póster de Burgos dibujado a mano con una ruta marcada" />
+  <script type="application/ld+json">
+  {"@context":"https://schema.org","@graph":[
+    {"@type":"WebSite","@id":"https://mapaitor.pages.dev/#website","url":"https://mapaitor.pages.dev/","name":"MapAitor","inLanguage":"es","author":{"@id":"https://aitorsanchez.pages.dev/#autor"}},
+    {"@type":"WebApplication","@id":"https://mapaitor.pages.dev/#app","name":"MapAitor","url":"https://mapaitor.pages.dev/","description":"Crea mapas póster con estética dibujada a mano: 28 estilos, capas GPX/KML/KMZ/GeoJSON/TCX/FIT y fotos georreferenciadas solo para visualizar, salida A4 apaisada en PNG, JPG, WebP o PDF.","applicationCategory":"DesignApplication","operatingSystem":"Web","inLanguage":"es","isAccessibleForFree":true,"license":"https://mapaitor.pages.dev/licencias.html","offers":{"@type":"Offer","price":"0","priceCurrency":"EUR"},"author":{"@id":"https://aitorsanchez.pages.dev/#autor"},"sameAs":["https://aitorsanchez.pages.dev","https://aitorhub.vercel.app/"]},
+    {"@type":"Person","@id":"https://aitorsanchez.pages.dev/#autor","name":"Aitor Sánchez Gutiérrez","url":"https://aitorsanchez.pages.dev","sameAs":["https://aitorsanchez.pages.dev","https://aitorhub.vercel.app/"],"contactPoint":{"@type":"ContactPoint","url":"https://aitorsanchez.pages.dev/contacto","contactType":"customer support","availableLanguage":"es"}}
+  ]}
+  </script>
   <!--
-    TRACKER DE VISITAS DE AITOR:
-    Pega aquí tu script de seguimiento cuando quieras activarlo, por ejemplo
-    el que ya usas en tus otras aplicaciones. Si lo añades, recuerda permitir
-    su dominio en la Content-Security-Policy, que vive en DOS sitios y debe
-    coincidir en ambos: la cabecera de public/_headers y la meta
-    http-equiv de este mismo index.html (directivas script-src y
-    connect-src), o el navegador lo bloqueará.
+    TRACKER DE VISITAS DE AITOR: ya está implementado justo debajo, tal
+    cual lo facilitó. Su dominio está permitido en la Content-Security-
+    Policy, que vive en DOS sitios y debe coincidir en ambos: la cabecera
+    de public/_headers y la meta http-equiv de este index.html
+    (script-src, connect-src e img-src).
   -->
+  <script src="https://aitors-hub-dashboard.asanchezgu.workers.dev/tracker.js" data-app="mapaitor" data-key="ak_a01e74ae6dc64a52977f18afc2205cbd" async></script>
 </head>
 <body>
   <div id="aviso-estrecho" hidden>
@@ -33,7 +63,7 @@
     <div class="marca">
       <span class="marca-simbolo" data-icono="marca" aria-hidden="true"></span>
       <span class="marca-textos">
-        <span class="marca-nombre">MapAitor</span>
+        <h1 class="marca-nombre">MapAitor</h1>
         <span class="marca-lema">mapas dibujados a mano</span>
       </span>
     </div>
@@ -169,7 +199,7 @@
         <h2 class="panel-titulo">Elige el lugar</h2>
         <p class="ayuda">Busca arriba con <kbd>/</kbd>, o prueba uno de estos.
           Para una calle o un lugar concreto, escribe y pulsa <kbd>Intro</kbd>.
-          Arrastra el mapa para encuadrarlo y usa la rueda para acercar.</p>
+          Arrastra el mapa con el ratón para encuadrar la zona que quieras y usa la rueda para acercar.</p>
         <div class="chips" id="lugares-ejemplo"></div>
         <button id="btn-mi-ubicacion" type="button" class="boton-suave">
           <span data-icono="ubicacion"></span>Usar mi ubicación
@@ -245,7 +275,7 @@
         </div>
         <div id="seccion-notas" hidden>
           <h3>Notas</h3>
-          <p class="ayuda">Arrastra una nota sobre el mapa para moverla.</p>
+          <p class="ayuda">Pasa el ratón sobre una nota: aparece su asa. Agárrala por el asa o por cualquier parte de su zona y arrástrala para moverla.</p>
           <div id="lista-notas"></div>
         </div>
       </div>
@@ -306,11 +336,21 @@
       </div>
 
       <footer id="pie-panel">
-        <span>Datos © OpenStreetMap contributors</span>
-        <span class="atajos" title="Atajos de teclado">
-          <span data-icono="teclado"></span><kbd>/</kbd><kbd>1</kbd>–<kbd>4</kbd>
-        </span>
-        <a href="/licencias.html">Licencias</a>
+        <nav aria-label="Enlaces del pie de página">
+          <a href="/acerca-de.html">Acerca de</a>
+          <a href="https://aitorsanchez.pages.dev/" target="_blank" rel="noopener noreferrer">Blog</a>
+          <a href="https://aitorhub.vercel.app/" target="_blank" rel="noopener noreferrer">Aitor Hub</a>
+          <a href="https://aitorsanchez.pages.dev/contacto/" target="_blank" rel="noopener noreferrer">Contacto</a>
+          <a href="/privacidad.html">Privacidad</a>
+          <a href="/licencias.html">Licencias</a>
+        </nav>
+        <div class="pie-fila">
+          <span>Datos © OpenStreetMap contributors</span>
+          <span class="atajos" title="Atajos de teclado">
+            <span data-icono="teclado"></span><kbd>/</kbd><kbd>1</kbd>–<kbd>4</kbd>
+          </span>
+        </div>
+        <div class="copyright">Autor: Aitor Sánchez Gutiérrez. © 2026 - Todos los derechos reservados.</div>
       </footer>
     </aside>
   </main>

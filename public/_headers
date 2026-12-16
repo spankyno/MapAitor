@@ -3,7 +3,7 @@
   Referrer-Policy: strict-origin-when-cross-origin
   X-Frame-Options: DENY
   Permissions-Policy: geolocation=(self), camera=(), microphone=()
-  Content-Security-Policy: default-src 'self'; script-src 'self' blob:; worker-src 'self' blob:; child-src blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://tiles.openfreemap.org; connect-src 'self' https://tiles.openfreemap.org https://geocoding-api.open-meteo.com https://nominatim.openstreetmap.org; font-src 'self' data: https://tiles.openfreemap.org; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
+  Content-Security-Policy: default-src 'self'; script-src 'self' blob: https://aitors-hub-dashboard.asanchezgu.workers.dev; worker-src 'self' blob:; child-src blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://tiles.openfreemap.org https://aitors-hub-dashboard.asanchezgu.workers.dev; connect-src 'self' https://tiles.openfreemap.org https://geocoding-api.open-meteo.com https://nominatim.openstreetmap.org https://aitors-hub-dashboard.asanchezgu.workers.dev; font-src 'self' data: https://tiles.openfreemap.org; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
 
 # El HTML nunca debe servirse viejo tras un despliegue: si el navegador
 # o Cloudflare cachean el documento, pueden mezclar JS nuevo con
@@ -15,5 +15,15 @@
   Cache-Control: no-cache
 /licencias.html
   Cache-Control: no-cache
+/acerca-de.html
+  Cache-Control: no-cache
+/privacidad.html
+  Cache-Control: no-cache
+/og-image.png
+  Cache-Control: public, max-age=604800
+/robots.txt
+  Cache-Control: public, max-age=86400
+/sitemap.xml
+  Cache-Control: public, max-age=86400
 /assets/*
   Cache-Control: public, max-age=31536000, immutable

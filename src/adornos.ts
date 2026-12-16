@@ -26,6 +26,29 @@ export interface OpcionesDibujo {
   escala: number;
   estilo: Estilo;
   alCargarFoto: () => void;
+  /** Nota bajo el ratón o arrastrada: se dibuja su asa de agarre. */
+  notaResaltadaId?: string | null;
+}
+
+export interface CajaNota { x: number; y: number; ancho: number; alto: number }
+
+/**
+ * Caja de agarre de una nota: mucho más amplia que el texto visible
+ * (margen generoso y tamaño mínimo), para cogerla sin puntería fina.
+ * El centro de la caja es la coordenada de la nota.
+ */
+export function cajaNota(
+  centro: { x: number; y: number },
+  anchoTexto: number,
+  tamano: number,
+): CajaNota {
+  const ancho = Math.max(anchoTexto + 44, 84);
+  const alto = Math.max(tamano + 36, 52);
+  return { x: centro.x - ancho / 2, y: centro.y - alto / 2, ancho, alto };
+}
+
+export function puntoEnCaja(caja: CajaNota, x: number, y: number): boolean {
+  return x >= caja.x && x <= caja.x + caja.ancho && y >= caja.y && y <= caja.y + caja.alto;
 }
 
 export function dibujarAdornos(
@@ -164,6 +187,35 @@ export function dibujarAdornos(
       });
     }
     ctx.restore();
+
+    if (opciones.notaResaltadaId === nota.id) {
+      const anchoTexto = ctx.measureText(nota.texto).width;
+      const caja = cajaNota(p, anchoTexto, nota.tamano * escala);
+      ctx.save();
+      ctx.strokeStyle = '#b84a2b';
+      ctx.lineWidth = 1.6 * escala;
+      ctx.setLineDash([6 * escala, 5 * escala]);
+      ctx.beginPath();
+      ctx.roundRect(caja.x, caja.y, caja.ancho, caja.alto, 10 * escala);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      // Asa visible arriba en el centro, con puntos de agarre.
+      const asaAncho = 34 * escala;
+      const asaAlto = 16 * escala;
+      const asaX = p.x - asaAncho / 2;
+      const asaY = caja.y - asaAlto / 2;
+      ctx.fillStyle = '#b84a2b';
+      ctx.beginPath();
+      ctx.roundRect(asaX, asaY, asaAncho, asaAlto, 8 * escala);
+      ctx.fill();
+      ctx.fillStyle = '#ffffff';
+      for (const dx of [-9, 0, 9]) {
+        ctx.beginPath();
+        ctx.arc(p.x + dx * escala, caja.y, 2.1 * escala, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
   }
 }
 

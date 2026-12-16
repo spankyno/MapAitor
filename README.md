@@ -36,7 +36,11 @@ principio: simplicidad de uso y de apariencia.
   y la foto se coloca como miniatura en su coordenada, con marco polaroid,
   circular o sin marco. Las fotos sin GPS se avisan y no se colocan.
 - **Notas propias** manuscritas sobre el mapa, con texto, color y tamaño.
-  Se mueven arrastrándolas con el ratón.
+  Al pasar el ratón aparece su asa de agarre y se mueven arrastrándolas
+  desde cualquier parte de su zona, sin que salten al cursor.
+- **Pan con ratón** para encuadrar la zona: arrastrar el mapa lo desplaza
+  y las capas, fotos y notas permanecen alineadas durante pan y zoom.
+  Al añadir una capa, el mapa se encuadra automáticamente a ella.
 - **Salida con cajetín o solo el mapa.** El cajetín incluye título,
   subtítulo o fecha, coordenadas, **leyenda automática** de capas y fotos,
   **brújula** según la rotación, **escala gráfica** y **QR opcional** al
@@ -114,8 +118,9 @@ Las cabeceras de seguridad van en `public/_headers` y Cloudflare Pages
 las aplica solo; la misma CSP va también como meta en `index.html`.
 Permite únicamente los hosts reales que usa la app:
 `tiles.openfreemap.org` (teselas y glifos),
-`geocoding-api.open-meteo.com` (autocompletado de lugares) y
-`nominatim.openstreetmap.org` (búsqueda exacta al pulsar Intro).
+`geocoding-api.open-meteo.com` (autocompletado de lugares),
+`nominatim.openstreetmap.org` (búsqueda exacta al pulsar Intro) y el
+dominio del tracker propio de visitas.
 
 ### Si la búsqueda falla tras actualizar (CSP antigua en producción)
 
@@ -143,16 +148,30 @@ y la antigua sigue bloqueando. Pasos exactos:
    `geocoding-api.open-meteo.com` y `nominatim.openstreetmap.org`, y
    no mencionar `photon`.
 
-## Dónde pegar tu tracker de visitas
+## Tracker de visitas
 
-En `index.html`, en el comentario marcado como
-`TRACKER DE VISITAS DE AITOR`, justo antes de `</head>`. Pega ahí tu
-script tal cual. Importante: si lo añades, permite también su dominio en
-la Content-Security-Policy, que vive en dos sitios y debe coincidir en
+El tracker propio de Aitor para su dashboard ya está implementado tal
+cual en `index.html` y en las páginas públicas (`acerca-de.html`,
+`privacidad.html`, `licencias.html`). Su dominio está permitido en la
+Content-Security-Policy, que vive en dos sitios y debe coincidir en
 ambos: `public/_headers` y la meta de `index.html` (directivas
-`script-src` y `connect-src`), o el navegador bloqueará el script.
+`script-src`, `connect-src` e `img-src`). Si cambias el tracker,
+actualiza la CSP en los dos sitios o el navegador lo bloqueará.
+
+## Páginas públicas y SEO
+
+- `/acerca-de.html`: qué es MapAitor, características, stack, autor,
+  contacto y privacidad, con la imagen social `og-image.png` (1200 × 630).
+- `/privacidad.html`: política de privacidad adaptada a MapAitor.
+- `/licencias.html`: licencia MIT del código y atribuciones.
+- `robots.txt`, `sitemap.xml`, `manifest.webmanifest`, Open Graph,
+  Twitter Cards, JSON-LD y verificación de Google en el HTML.
 
 ## Licencias y atribuciones
+
+- Código de MapAitor: **licencia MIT** estándar, Copyright (c) 2026
+  Aitor Sánchez Gutiérrez (archivo [LICENSE](LICENSE)). La MIT cubre el
+  código; los datos del mapa siguen bajo ODbL con su crédito.
 
 - Datos del mapa: **© OpenStreetMap contributors**, bajo la
   [Open Database License](https://www.openstreetmap.org/copyright).
