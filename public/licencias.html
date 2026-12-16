@@ -2,6 +2,7 @@
 <html lang="es">
 <head>
   <meta charset="utf-8" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'self'; form-action 'none'" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Licencias — MapAitor</title>
   <style>
@@ -15,8 +16,11 @@
   <p><strong>Datos del mapa:</strong> © OpenStreetMap contributors, disponibles bajo la
   <a href="https://www.openstreetmap.org/copyright">Open Database License (ODbL)</a>.
   Las teselas vectoriales las sirve <a href="https://openfreemap.org">OpenFreeMap</a>
-  (© OpenMapTiles, datos de OpenStreetMap). El buscador de lugares es
-  <a href="https://photon.komoot.io">Photon</a>, de komoot, sobre datos OpenStreetMap.</p>
+  (© OpenMapTiles, datos de OpenStreetMap). El buscador de lugares usa la
+  <a href="https://open-meteo.com/en/docs/geocoding-api">API de geocodificación
+  de Open-Meteo</a> (datos GeoNames, CC BY 4.0) y, para calles y lugares
+  exactos al pulsar Intro, <a href="https://nominatim.openstreetmap.org">Nominatim</a>
+  sobre datos OpenStreetMap.</p>
   <p><strong>Librerías de código abierto utilizadas:</strong> MapLibre GL JS (BSD-3-Clause),
   Rough.js (MIT), fast-xml-parser (MIT), JSZip (MIT/GPL-3.0), exifr (MIT),
   fit-file-parser (MIT), pdf-lib (MIT) y qrcode (MIT). Los textos completos de

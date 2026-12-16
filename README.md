@@ -111,18 +111,46 @@ git push -u origin main
 4. Deploy. Cada `git push` a `main` redespliega automáticamente.
 
 Las cabeceras de seguridad van en `public/_headers` y Cloudflare Pages
-las aplica solo. La CSP permite únicamente los hosts reales que usa la
-app: `tiles.openfreemap.org` (teselas y glifos),
+las aplica solo; la misma CSP va también como meta en `index.html`.
+Permite únicamente los hosts reales que usa la app:
+`tiles.openfreemap.org` (teselas y glifos),
 `geocoding-api.open-meteo.com` (autocompletado de lugares) y
 `nominatim.openstreetmap.org` (búsqueda exacta al pulsar Intro).
+
+### Si la búsqueda falla tras actualizar (CSP antigua en producción)
+
+Síntoma en la consola del navegador: la búsqueda se bloquea por
+«Content Security Policy» y la directiva citada menciona
+`photon.komoot.io`. Eso significa que producción sirve el JS nuevo con
+la cabecera CSP antigua: el archivo `public/_headers` no se actualizó
+al subir el ZIP, o quedó cacheado. La meta CSP de `index.html` no basta
+para arreglarlo, porque el navegador aplica las dos políticas a la vez
+y la antigua sigue bloqueando. Pasos exactos:
+
+1. En GitHub, abre el repositorio y entra en `public/_headers`.
+   Comprueba que contiene el texto `geocoding-api.open-meteo.com` y que
+   **no** contiene `photon`. Si no es así, ese archivo no se sustituyó:
+   súbelo de nuevo (o edítalo en GitHub pegando el contenido del ZIP).
+2. Haz commit del cambio en `main` y espera a que Cloudflare Pages
+   termine el redespliegue (Workers & Pages → tu proyecto → el último
+   despliegue debe decir «Success»).
+3. Recarga la página con **Ctrl+F5** (o ábrela en una ventana privada)
+   para evitar la caché de tu navegador.
+4. Para comprobar que la CSP nueva está activa: pulsa **F12**, ve a la
+   pestaña **Red**, recarga, haz clic en la primera petición (el
+   documento, `mapaitor.pages.dev`) y en **Cabeceras de respuesta**
+   busca `content-security-policy`: debe mencionar
+   `geocoding-api.open-meteo.com` y `nominatim.openstreetmap.org`, y
+   no mencionar `photon`.
 
 ## Dónde pegar tu tracker de visitas
 
 En `index.html`, en el comentario marcado como
 `TRACKER DE VISITAS DE AITOR`, justo antes de `</head>`. Pega ahí tu
 script tal cual. Importante: si lo añades, permite también su dominio en
-la Content-Security-Policy de `public/_headers` (directivas `script-src`
-y `connect-src`), o el navegador bloqueará el script.
+la Content-Security-Policy, que vive en dos sitios y debe coincidir en
+ambos: `public/_headers` y la meta de `index.html` (directivas
+`script-src` y `connect-src`), o el navegador bloqueará el script.
 
 ## Licencias y atribuciones
 
