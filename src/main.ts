@@ -13,12 +13,16 @@ import {
 import { ESTILOS, FUENTES_CSS, obtenerEstilo, paletaEfectiva } from './estilos';
 import { TAMANOS, descargarBlob, exportarMapa, pixelesSalida } from './exportar';
 import { leerFoto } from './fotos';
+import { icono, pintarIconos } from './iconos';
+import type { NombreIcono } from './iconos';
 import {
   aplicarDensidad, aplicarOcultos, construirEstiloMapa, construirEstiloPlano,
   registrarPatrones,
 } from './mapa';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+
+pintarIconos();
 
 // --- Estado inicial: enlace compartido > autoguardado > por defecto --------
 let estado: Estado = estadoPorDefecto();
@@ -42,9 +46,17 @@ let temporizadorGuardado: number | undefined;
 let avisoSinFotosMostrado = false;
 
 function mensaje(texto: string, ok = false): void {
-  const caja = $('mensajes');
-  caja.textContent = texto;
-  caja.className = ok ? 'ok' : '';
+  const toast = document.createElement('div');
+  toast.className = `toast${ok ? ' ok' : ''}`;
+  toast.innerHTML = icono(ok ? 'check' : 'nota');
+  const span = document.createElement('span');
+  span.textContent = texto;
+  toast.appendChild(span);
+  $('toasts').appendChild(toast);
+  window.setTimeout(() => {
+    toast.classList.add('saliendo');
+    window.setTimeout(() => toast.remove(), 280);
+  }, ok ? 4200 : 6500);
 }
 
 function programarAutoguardado(): void {
@@ -62,6 +74,7 @@ function cambiado(): void {
   programarAutoguardado();
   actualizarCajetinPrevia();
   actualizarEstadoMapa();
+  if (!$('panel-compartir').hidden) actualizarPanelCompartir();
 }
 
 // --- Mapa -------------------------------------------------------------------
@@ -119,10 +132,9 @@ function aplicarEstiloActual(): void {
         ),
   );
   document.querySelectorAll('.tarjeta-estilo').forEach((tarjeta) => {
-    tarjeta.classList.toggle(
-      'activa',
-      (tarjeta as HTMLElement).dataset.estilo === estado.estiloId,
-    );
+    const activa = (tarjeta as HTMLElement).dataset.estilo === estado.estiloId;
+    tarjeta.classList.toggle('activa', activa);
+    tarjeta.setAttribute('aria-pressed', String(activa));
   });
   sincronizarPaletaEditor();
   actualizarCajetinPrevia();
@@ -215,16 +227,45 @@ function generarMiniaturas(): void {
 
 // --- Pestañas -----------------------------------------------------------------
 
-document.querySelectorAll('#pestanas button').forEach((boton) => {
-  boton.addEventListener('click', () => {
-    const nombre = (boton as HTMLElement).dataset.pestana!;
-    document.querySelectorAll('#pestanas button').forEach((b) =>
-      b.classList.toggle('activa', b === boton));
-    for (const panel of ['lugar', 'estilo', 'capas', 'salida']) {
-      $(`panel-${panel}`).hidden = panel !== nombre;
-    }
-    if (nombre === 'estilo') generarMiniaturas();
+const PESTANAS = ['lugar', 'estilo', 'capas', 'salida'] as const;
+
+function activarPestana(nombre: string): void {
+  document.querySelectorAll('#pestanas button').forEach((b) => {
+    const activa = (b as HTMLElement).dataset.pestana === nombre;
+    b.classList.toggle('activa', activa);
+    b.setAttribute('aria-selected', String(activa));
   });
+  for (const panel of PESTANAS) {
+    $(`panel-${panel}`).hidden = panel !== nombre;
+  }
+  if (nombre === 'estilo') generarMiniaturas();
+}
+
+document.querySelectorAll('#pestanas button').forEach((boton) => {
+  boton.addEventListener('click', () =>
+    activarPestana((boton as HTMLElement).dataset.pestana!));
+});
+
+// Atajos discretos: «/» busca, 1–4 cambia de pestaña, Esc cierra compartir.
+document.addEventListener('keydown', (evento) => {
+  const destino = evento.target as HTMLElement;
+  const escribiendo =
+    destino instanceof HTMLInputElement ||
+    destino instanceof HTMLTextAreaElement ||
+    destino instanceof HTMLSelectElement ||
+    destino.isContentEditable;
+  if (evento.key === 'Escape') {
+    cerrarPanelCompartir();
+    return;
+  }
+  if (escribiendo || evento.metaKey || evento.ctrlKey || evento.altKey) return;
+  if (evento.key === '/') {
+    evento.preventDefault();
+    entradaBuscar.focus();
+    entradaBuscar.select();
+  } else if (['1', '2', '3', '4'].includes(evento.key)) {
+    activarPestana(PESTANAS[Number(evento.key) - 1]);
+  }
 });
 
 // --- Buscador de lugares (Photon, gratuito y sin clave) ----------------------
@@ -295,24 +336,29 @@ entradaBuscar.addEventListener('input', () => {
     return;
   }
   temporizadorBusqueda = window.setTimeout(async () => {
+    $('buscador').classList.add('buscando');
     try {
       const resultados = await buscarLugares(texto);
       const lista = $('buscar-resultados');
       lista.innerHTML = '';
       for (const resultado of resultados) {
         const li = document.createElement('li');
-        li.innerHTML = '';
+        li.innerHTML = icono('lugar');
+        const textos = document.createElement('span');
         const fuerte = document.createElement('span');
         fuerte.textContent = resultado.nombre;
         const pequeno = document.createElement('small');
         pequeno.textContent = resultado.detalle;
-        li.append(fuerte, pequeno);
+        textos.append(fuerte, pequeno);
+        li.appendChild(textos);
         li.addEventListener('click', () => irALugar(resultado));
         lista.appendChild(li);
       }
       lista.hidden = resultados.length === 0;
     } catch {
       mensaje('El buscador no responde ahora mismo. Inténtalo de nuevo en un momento.');
+    } finally {
+      $('buscador').classList.remove('buscando');
     }
   }, 350);
 });
@@ -336,7 +382,8 @@ const EJEMPLOS: ResultadoPhoton[] = [
 for (const ejemplo of EJEMPLOS) {
   const boton = document.createElement('button');
   boton.type = 'button';
-  boton.textContent = ejemplo.nombre;
+  boton.innerHTML = icono('lugar');
+  boton.appendChild(document.createTextNode(ejemplo.nombre));
   boton.addEventListener('click', () => irALugar(ejemplo));
   $('lugares-ejemplo').appendChild(boton);
 }
@@ -366,7 +413,8 @@ $('btn-bloquear').addEventListener('click', (evento) => {
   bloqueado = !bloqueado;
   const boton = evento.currentTarget as HTMLButtonElement;
   boton.setAttribute('aria-pressed', String(bloqueado));
-  boton.textContent = bloqueado ? 'Desbloquear' : 'Bloquear';
+  $('texto-bloquear').textContent = bloqueado ? 'Desbloquear' : 'Bloquear';
+  $('icono-bloquear').innerHTML = icono(bloqueado ? 'candado' : 'candadoAbierto');
   if (bloqueado) {
     mapa.dragPan.disable(); mapa.scrollZoom.disable();
     mapa.doubleClickZoom.disable(); mapa.keyboard.disable();
@@ -379,7 +427,7 @@ $('btn-plano').addEventListener('click', (evento) => {
   modoPlano = !modoPlano;
   const boton = evento.currentTarget as HTMLButtonElement;
   boton.setAttribute('aria-pressed', String(modoPlano));
-  boton.textContent = modoPlano ? 'Mapa dibujado' : 'Mapa plano';
+  $('texto-plano').textContent = modoPlano ? 'Mapa dibujado' : 'Mapa plano';
   aplicarEstiloActual();
 });
 
@@ -438,12 +486,16 @@ for (const estilo of ESTILOS) {
   lienzo.height = 150;
   const nombre = document.createElement('span');
   nombre.textContent = estilo.nombre;
-  boton.append(lienzo, nombre);
+  const marca = document.createElement('span');
+  marca.className = 'marca-check';
+  marca.innerHTML = icono('check');
+  boton.title = `Aplicar el estilo ${estilo.nombre}`;
+  boton.append(lienzo, nombre, marca);
   boton.addEventListener('click', () => {
     estado.estiloId = estilo.id;
     modoPlano = false;
     $('btn-plano').setAttribute('aria-pressed', 'false');
-    $('btn-plano').textContent = 'Mapa plano';
+    $('texto-plano').textContent = 'Mapa plano';
     aplicarEstiloActual();
     redibujarAdornos();
     cambiado();
@@ -497,12 +549,13 @@ $('btn-restablecer-paleta').addEventListener('click', () => {
 
 // --- Capas, fotos y notas -----------------------------------------------------
 
-function botonMini(texto: string, titulo: string, accion: () => void): HTMLButtonElement {
+function botonMini(nombreIcono: NombreIcono, titulo: string, accion: () => void): HTMLButtonElement {
   const boton = document.createElement('button');
   boton.type = 'button';
   boton.className = 'mini';
-  boton.textContent = texto;
+  boton.innerHTML = icono(nombreIcono);
   boton.title = titulo;
+  boton.setAttribute('aria-label', titulo);
   boton.addEventListener('click', accion);
   return boton;
 }
@@ -511,7 +564,8 @@ function renderizarListas(): void {
   const listaCapas = $('lista-capas');
   listaCapas.innerHTML = '';
   if (estado.capas.length === 0) {
-    listaCapas.innerHTML = '<p class="ayuda">Todavía no hay capas. Añade un GPX de tu última ruta y míralo sobre el mapa.</p>';
+    listaCapas.innerHTML =
+      `<div class="vacio">${icono('ruta')}<p>Todavía no hay capas.<br>Añade un GPX de tu última ruta y míralo sobre el mapa.</p></div>`;
   }
   estado.capas.forEach((capa, indice) => {
     const caja = document.createElement('div');
@@ -528,11 +582,11 @@ function renderizarListas(): void {
     });
     cabecera.append(
       nombre,
-      botonMini(capa.visible ? 'Ocultar' : 'Mostrar', 'Mostrar u ocultar la capa', () => {
+      botonMini(capa.visible ? 'ojo' : 'ojoCerrado', capa.visible ? 'Ocultar la capa' : 'Mostrar la capa', () => {
         capa.visible = !capa.visible;
         renderizarListas(); redibujarAdornos(); cambiado();
       }),
-      botonMini('Encuadrar', 'Encuadrar el mapa a esta capa', () => {
+      botonMini('encuadrar', 'Encuadrar el mapa a esta capa', () => {
         const limites = limitesCapa(capa);
         if (limites) {
           mapa.fitBounds(
@@ -541,7 +595,7 @@ function renderizarListas(): void {
           );
         }
       }),
-      botonMini('✕', 'Eliminar la capa', () => {
+      botonMini('papelera', 'Eliminar la capa', () => {
         estado.capas.splice(indice, 1);
         renderizarListas(); redibujarAdornos(); cambiado();
       }),
@@ -576,8 +630,8 @@ function renderizarListas(): void {
       etiquetaControl('Color', color),
       etiquetaControl('Grosor', grosor),
       etiquetaControl('Opacidad', opacidad),
-      botonMini('↑', 'Dibujar más arriba', () => moverCapa(indice, 1)),
-      botonMini('↓', 'Dibujar más abajo', () => moverCapa(indice, -1)),
+      botonMini('subir', 'Dibujar más arriba', () => moverCapa(indice, 1)),
+      botonMini('bajar', 'Dibujar más abajo', () => moverCapa(indice, -1)),
     );
     caja.append(cabecera, controles);
     listaCapas.appendChild(caja);
@@ -601,11 +655,11 @@ function renderizarListas(): void {
     nombre.style.flex = '1';
     cabecera.append(
       img, nombre,
-      botonMini(foto.visible ? 'Ocultar' : 'Mostrar', 'Mostrar u ocultar la foto', () => {
+      botonMini(foto.visible ? 'ojo' : 'ojoCerrado', foto.visible ? 'Ocultar la foto' : 'Mostrar la foto', () => {
         foto.visible = !foto.visible;
         renderizarListas(); redibujarAdornos(); cambiado();
       }),
-      botonMini('✕', 'Quitar la foto', () => {
+      botonMini('papelera', 'Quitar la foto', () => {
         estado.fotos.splice(indice, 1);
         renderizarListas(); redibujarAdornos(); cambiado();
       }),
@@ -634,7 +688,7 @@ function renderizarListas(): void {
     });
     cabecera.append(
       texto,
-      botonMini('✕', 'Borrar la nota', () => {
+      botonMini('papelera', 'Borrar la nota', () => {
         estado.notas.splice(indice, 1);
         renderizarListas(); redibujarAdornos(); cambiado();
       }),
@@ -811,9 +865,8 @@ function ajustarPoster(): void {
   const { ancho, alto } = pixelesSalida(estado);
   const zona = $('zona-poster');
   const barra = $('barra-mapa');
-  const mensajes = $('mensajes');
-  const altoDisponible = zona.clientHeight - barra.clientHeight - mensajes.clientHeight - 56;
-  const anchoDisponible = zona.clientWidth - 36;
+  const altoDisponible = zona.clientHeight - barra.clientHeight - 52;
+  const anchoDisponible = zona.clientWidth - 56;
   const proporcion = ancho / alto;
   let w = anchoDisponible;
   let h = w / proporcion;
@@ -921,8 +974,8 @@ function enlazarSalida(): void {
 $('btn-descargar').addEventListener('click', async (evento) => {
   const boton = evento.currentTarget as HTMLButtonElement;
   boton.disabled = true;
-  boton.textContent = 'Generando…';
-  mensaje('Generando tu mapa a máxima resolución…');
+  const contenidoOriginal = boton.innerHTML;
+  boton.innerHTML = '<span class="girando"></span><span>Generando tu mapa…</span>';
   try {
     const resultado = await exportarMapa(estado);
     const nombreBase = (estado.salida.titulo.trim() || estado.lugar || 'mapaitor')
@@ -939,20 +992,69 @@ $('btn-descargar').addEventListener('click', async (evento) => {
     mensaje(error instanceof Error ? error.message : 'No se ha podido generar el mapa.');
   } finally {
     boton.disabled = false;
-    boton.textContent = 'Descargar mapa';
+    boton.innerHTML = contenidoOriginal;
   }
 });
 
 // --- Compartir, guardar y abrir proyecto ---------------------------------------
 
-$('btn-compartir').addEventListener('click', async () => {
+function actualizarPanelCompartir(): void {
   const enlace = enlaceCompartido(estado, window.location.href);
+  $<HTMLInputElement>('compartir-url').value = enlace;
+  const texto = `Te comparto mi mapa de ${estado.lugar}, creado con MapAitor: ${enlace}`;
+  $<HTMLAnchorElement>('compartir-whatsapp').href =
+    `https://wa.me/?text=${encodeURIComponent(texto)}`;
+  $<HTMLAnchorElement>('compartir-correo').href =
+    `mailto:?subject=${encodeURIComponent(`Mi mapa de ${estado.lugar} — MapAitor`)}` +
+    `&body=${encodeURIComponent(texto)}`;
+  $<HTMLAnchorElement>('compartir-abrir').href = enlace;
+  import('qrcode')
+    .then(({ default: QRCode }) =>
+      QRCode.toDataURL(enlace, { margin: 1, width: 220, color: { dark: '#2b2721', light: '#ffffff' } }))
+    .then((url) => { $<HTMLImageElement>('compartir-qr-img').src = url; })
+    .catch(() => { /* el enlace sigue disponible sin QR */ });
+}
+
+function cerrarPanelCompartir(): void {
+  $('panel-compartir').hidden = true;
+  $('btn-compartir').setAttribute('aria-expanded', 'false');
+}
+
+$('btn-compartir').addEventListener('click', () => {
+  const panel = $('panel-compartir');
+  if (!panel.hidden) {
+    cerrarPanelCompartir();
+    return;
+  }
+  actualizarPanelCompartir();
+  panel.hidden = false;
+  $('btn-compartir').setAttribute('aria-expanded', 'true');
+  $<HTMLInputElement>('compartir-url').select();
+});
+
+$('btn-cerrar-compartir').addEventListener('click', cerrarPanelCompartir);
+
+document.addEventListener('click', (evento) => {
+  const destino = evento.target as HTMLElement;
+  if (!$('panel-compartir').hidden &&
+      !destino.closest('#panel-compartir') &&
+      !destino.closest('#btn-compartir')) {
+    cerrarPanelCompartir();
+  }
+});
+
+$('btn-copiar-enlace').addEventListener('click', async () => {
+  const enlace = $<HTMLInputElement>('compartir-url').value;
   try {
     await navigator.clipboard.writeText(enlace);
-    mensaje('Enlace copiado. Lleva el diseño del mapa, pero no tus capas ni tus fotos.', true);
   } catch {
-    window.prompt('Copia tu enlace compartido:', enlace);
+    $<HTMLInputElement>('compartir-url').select();
+    document.execCommand('copy');
   }
+  const texto = $('copiar-texto');
+  texto.textContent = '¡Copiado!';
+  mensaje('Enlace copiado. Lleva el diseño del mapa, pero no tus capas ni tus fotos.', true);
+  window.setTimeout(() => { texto.textContent = 'Copiar'; }, 2200);
 });
 
 $('btn-guardar-proyecto').addEventListener('click', () => {

@@ -19,6 +19,25 @@ describe('estilos', () => {
   });
 });
 
+describe('tamaño por defecto', () => {
+  it('es A4 apaisado (297 × 210 mm)', () => {
+    const estado = estadoPorDefecto();
+    expect(estado.salida.tamanoId).toBe('a4-apaisado');
+    expect(estado.salida.anchoMm).toBe(297);
+    expect(estado.salida.altoMm).toBe(210);
+  });
+
+  it('migra el antiguo a4-horizontal de enlaces y autoguardados', () => {
+    const estado = sanearEstado({ salida: { tamanoId: 'a4-horizontal' } });
+    expect(estado.salida.tamanoId).toBe('a4-apaisado');
+  });
+
+  it('el enlace compartido conserva el A4 apaisado', () => {
+    const recuperado = decodificarDeUrl(codificarParaUrl(estadoPorDefecto()));
+    expect(recuperado!.salida.tamanoId).toBe('a4-apaisado');
+  });
+});
+
 describe('enlace compartido', () => {
   it('ida y vuelta conserva el diseño sin capas ni fotos', () => {
     const estado = estadoPorDefecto();

@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>MapAitor — Mapas póster dibujados a mano</title>
-  <meta name="description" content="Convierte cualquier lugar en un mapa póster con estética dibujada a mano. Añade tus rutas GPX y fotos georreferenciadas, elige entre 28 estilos y descárgalo listo para imprimir. Gratis, en español y sin registro." />
+  <meta name="description" content="Convierte cualquier lugar en un mapa póster con estética dibujada a mano. Añade tus rutas GPX y fotos georreferenciadas, elige entre 28 estilos y descárgalo listo para imprimir en A4 apaisado. Gratis, en español y sin registro." />
   <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
   <!--
     TRACKER DE VISITAS DE AITOR:
@@ -17,29 +17,80 @@
 <body>
   <div id="aviso-estrecho" hidden>
     <div class="aviso-caja">
+      <span data-icono="marca"></span>
       <h1>MapAitor</h1>
       <p>Esta herramienta está pensada para <strong>ordenador de escritorio</strong>:
       el editor necesita una pantalla ancha para trabajar cómodo.</p>
       <p>Ábrela en tu ordenador y crea tu mapa en un minuto.</p>
-      <button id="aviso-continuar" type="button">Continuar de todos modos</button>
+      <button id="aviso-continuar" type="button" class="boton-destacado">Continuar de todos modos</button>
     </div>
   </div>
 
   <header id="cabecera">
     <div class="marca">
-      <span class="marca-nombre">MapAitor</span>
-      <span class="marca-lema">mapas dibujados a mano</span>
+      <span class="marca-simbolo" data-icono="marca" aria-hidden="true"></span>
+      <span class="marca-textos">
+        <span class="marca-nombre">MapAitor</span>
+        <span class="marca-lema">mapas dibujados a mano</span>
+      </span>
     </div>
     <div id="buscador">
+      <span class="icono-buscar" data-icono="buscar" aria-hidden="true"></span>
       <input id="buscar" type="search" autocomplete="off"
              placeholder="Buscar ciudad, calle o lugar…" aria-label="Buscar un lugar" />
+      <kbd class="atajo" title="Pulsa / para buscar">/</kbd>
       <ul id="buscar-resultados" hidden></ul>
     </div>
     <nav class="cabecera-acciones">
-      <button id="btn-compartir" type="button">Compartir</button>
-      <button id="btn-guardar-proyecto" type="button">Guardar</button>
-      <button id="btn-abrir-proyecto" type="button">Abrir</button>
+      <button id="btn-compartir" type="button" class="boton-destacado"
+              aria-haspopup="dialog" aria-expanded="false">
+        <span data-icono="compartir"></span>Compartir
+      </button>
+      <button id="btn-guardar-proyecto" type="button" title="Guardar el proyecto como archivo, con capas y fotos">
+        <span data-icono="guardar"></span>Guardar
+      </button>
+      <button id="btn-abrir-proyecto" type="button" title="Abrir un proyecto guardado">
+        <span data-icono="abrir"></span>Abrir
+      </button>
       <input id="archivo-proyecto" type="file" accept=".json,application/json" hidden />
+
+      <div id="panel-compartir" role="dialog" aria-label="Compartir tu mapa" hidden>
+        <div class="compartir-cabecera">
+          <div>
+            <h2>Compartir tu mapa</h2>
+            <p>Quien abra el enlace verá este mismo diseño y podrá seguir editándolo.</p>
+          </div>
+          <button id="btn-cerrar-compartir" type="button" aria-label="Cerrar">
+            <span data-icono="cerrar"></span>
+          </button>
+        </div>
+        <div class="compartir-enlace">
+          <input id="compartir-url" type="text" readonly aria-label="Enlace compartido" />
+          <button id="btn-copiar-enlace" type="button" class="boton-destacado">
+            <span data-icono="copiar"></span><span id="copiar-texto">Copiar</span>
+          </button>
+        </div>
+        <div class="compartir-cuerpo">
+          <div class="compartir-qr">
+            <img id="compartir-qr-img" alt="Código QR del enlace compartido" />
+            <span>Escanea para abrirlo en el móvil</span>
+          </div>
+          <div class="compartir-enviar">
+            <a id="compartir-whatsapp" href="#" target="_blank" rel="noopener">
+              <span data-icono="mensaje"></span>Enviar por WhatsApp
+            </a>
+            <a id="compartir-correo" href="#">
+              <span data-icono="correo"></span>Enviar por correo
+            </a>
+            <a id="compartir-abrir" href="#" target="_blank" rel="noopener">
+              <span data-icono="enlace"></span>Abrir en una pestaña nueva
+            </a>
+          </div>
+        </div>
+        <p class="compartir-aviso">El enlace lleva el lugar, el estilo, las notas y la
+          salida elegida. <strong>No lleva tus capas ni tus fotos</strong>: son tuyas y
+          no salen de tu navegador. Para conservarlo todo, guarda el proyecto como archivo.</p>
+      </div>
     </nav>
   </header>
 
@@ -50,7 +101,7 @@
           <div id="mapa"></div>
           <canvas id="adornos"></canvas>
           <div id="credito">© OpenStreetMap contributors</div>
-          <div id="colocando-nota" hidden>Haz clic en el mapa para colocar la nota. Esc para cancelar.</div>
+          <div id="colocando-nota" hidden>Haz clic en el mapa para colocar la nota · Esc para cancelar</div>
         </div>
         <div id="cajetin-previa">
           <div class="cajetin-textos">
@@ -61,40 +112,64 @@
           <div id="cajetin-leyenda"></div>
           <div id="cajetin-extras">
             <span id="cajetin-escala"></span>
-            <span id="cajetin-brujula" title="Norte">↑<small>N</small></span>
+            <span id="cajetin-brujula" title="Norte">
+              <span data-icono="brujula"></span><small>N</small>
+            </span>
             <img id="cajetin-qr" alt="Código QR al enlace compartido" hidden />
           </div>
         </div>
       </div>
       <div id="barra-mapa">
-        <button id="btn-alejar" type="button" title="Alejar">−</button>
-        <button id="btn-acercar" type="button" title="Acercar">+</button>
-        <label class="rotacion">
-          Girar
-          <input id="rotacion" type="range" min="-180" max="180" step="1" value="0" />
+        <button id="btn-alejar" type="button" title="Alejar" aria-label="Alejar">
+          <span data-icono="menos"></span>
+        </button>
+        <button id="btn-acercar" type="button" title="Acercar" aria-label="Acercar">
+          <span data-icono="mas"></span>
+        </button>
+        <span class="separador"></span>
+        <label class="rotacion" title="Girar el mapa">
+          <span data-icono="girar"></span>
+          <input id="rotacion" type="range" min="-180" max="180" step="1" value="0"
+                 aria-label="Girar el mapa" />
           <span id="rotacion-valor">0°</span>
         </label>
-        <button id="btn-enderezar" type="button">Enderezar</button>
-        <button id="btn-bloquear" type="button" aria-pressed="false">Bloquear</button>
-        <button id="btn-plano" type="button" aria-pressed="false">Mapa plano</button>
+        <button id="btn-enderezar" type="button" title="Volver a poner el norte arriba">Enderezar</button>
+        <span class="separador"></span>
+        <button id="btn-bloquear" type="button" aria-pressed="false" title="Bloquear el encuadre">
+          <span data-icono="candadoAbierto" id="icono-bloquear"></span><span id="texto-bloquear">Bloquear</span>
+        </button>
+        <button id="btn-plano" type="button" aria-pressed="false" title="Ver el mapa convencional para encuadrar">
+          <span data-icono="plano"></span><span id="texto-plano">Mapa plano</span>
+        </button>
         <span id="estado-mapa"></span>
       </div>
-      <div id="mensajes" role="status" aria-live="polite"></div>
+      <div id="mensajes" hidden></div>
     </section>
 
     <aside id="panel">
-      <div id="pestanas" role="tablist">
-        <button type="button" role="tab" data-pestana="lugar" class="activa">1 · Lugar</button>
-        <button type="button" role="tab" data-pestana="estilo">2 · Estilo</button>
-        <button type="button" role="tab" data-pestana="capas">3 · Capas</button>
-        <button type="button" role="tab" data-pestana="salida">4 · Salida</button>
+      <div id="pestanas" role="tablist" aria-label="Pasos del editor">
+        <button type="button" role="tab" data-pestana="lugar" class="activa" aria-selected="true">
+          <span data-icono="lugar"></span>Lugar
+        </button>
+        <button type="button" role="tab" data-pestana="estilo" aria-selected="false">
+          <span data-icono="estilo"></span>Estilo
+        </button>
+        <button type="button" role="tab" data-pestana="capas" aria-selected="false">
+          <span data-icono="capas"></span>Capas
+        </button>
+        <button type="button" role="tab" data-pestana="salida" aria-selected="false">
+          <span data-icono="salida"></span>Salida
+        </button>
       </div>
 
       <div class="panel-contenido" id="panel-lugar">
-        <p class="ayuda">Busca un lugar arriba, o prueba uno de estos.
+        <h2 class="panel-titulo">Elige el lugar</h2>
+        <p class="ayuda">Busca arriba con <kbd>/</kbd>, o prueba uno de estos.
           Arrastra el mapa para encuadrarlo y usa la rueda para acercar.</p>
         <div class="chips" id="lugares-ejemplo"></div>
-        <button id="btn-mi-ubicacion" type="button" class="boton-suave">Usar mi ubicación</button>
+        <button id="btn-mi-ubicacion" type="button" class="boton-suave">
+          <span data-icono="ubicacion"></span>Usar mi ubicación
+        </button>
         <h3>Elementos del mapa</h3>
         <label class="interruptor"><input type="checkbox" id="ocultar-edificios" /> Ocultar edificios</label>
         <label class="interruptor"><input type="checkbox" id="ocultar-calles" /> Ocultar calles menores y senderos</label>
@@ -112,36 +187,47 @@
       </div>
 
       <div class="panel-contenido" id="panel-estilo" hidden>
+        <h2 class="panel-titulo">Elige el estilo</h2>
         <p class="ayuda">28 estilos propios. Las miniaturas se generan con tu
           encuadre actual, para que elijas viendo tu mapa.</p>
         <div id="rejilla-estilos"></div>
         <label class="campo">
-          Aspereza del trazo <span id="aspereza-valor"></span>
+          Aspereza del trazo <span class="valor" id="aspereza-valor"></span>
           <input id="aspereza" type="range" min="0" max="3" step="0.1" />
         </label>
         <h3>Colores a tu gusto</h3>
         <div id="paleta-editor"></div>
-        <button id="btn-restablecer-paleta" type="button" class="boton-suave">Restablecer colores del estilo</button>
+        <button id="btn-restablecer-paleta" type="button" class="boton-suave">
+          <span data-icono="girar"></span>Restablecer colores del estilo
+        </button>
       </div>
 
       <div class="panel-contenido" id="panel-capas" hidden>
+        <h2 class="panel-titulo">Tus capas y fotos</h2>
         <p class="ayuda">Añade tus rutas y fotos para verlas sobre el mapa.
           Solo se dibujan: no se calcula nada con ellas y los archivos
           no salen de tu navegador.</p>
         <div class="botones-anadir">
-          <button id="btn-anadir-capa" type="button">Añadir capa (GPX, KML…)</button>
+          <button id="btn-anadir-capa" type="button">
+            <span data-icono="ruta"></span>Añadir capa (GPX, KML…)
+          </button>
           <input id="archivo-capas" type="file" multiple hidden
                  accept=".gpx,.kml,.kmz,.geojson,.json,.tcx,.fit" />
-          <button id="btn-anadir-fotos" type="button">Añadir fotos con GPS</button>
+          <button id="btn-anadir-fotos" type="button">
+            <span data-icono="foto"></span>Añadir fotos con GPS
+          </button>
           <input id="archivo-fotos" type="file" multiple hidden
                  accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif" />
-          <button id="btn-anadir-nota" type="button">Añadir nota</button>
+          <button id="btn-anadir-nota" type="button">
+            <span data-icono="nota"></span>Añadir nota
+          </button>
         </div>
         <div id="lista-capas"></div>
         <div id="seccion-fotos" hidden>
           <h3>Fotos</h3>
           <label class="campo">
-            Tamaño <input id="fotos-tamano" type="range" min="40" max="180" step="4" />
+            Tamaño
+            <input id="fotos-tamano" type="range" min="40" max="180" step="4" />
           </label>
           <label class="campo">
             Marco
@@ -160,9 +246,16 @@
       </div>
 
       <div class="panel-contenido" id="panel-salida" hidden>
+        <h2 class="panel-titulo">Prepara la salida</h2>
+        <p class="ayuda">Por defecto, tu mapa se ofrece en <strong>A4 apaisado</strong>,
+          listo para imprimir o enmarcar.</p>
         <div class="segmentado" role="group" aria-label="Modo de salida">
-          <button type="button" id="modo-cajetin" class="activo">Con cajetín</button>
-          <button type="button" id="modo-solo-mapa">Solo el mapa</button>
+          <button type="button" id="modo-cajetin" class="activo">
+            <span data-icono="nota"></span>Con cajetín
+          </button>
+          <button type="button" id="modo-solo-mapa">
+            <span data-icono="plano"></span>Solo el mapa
+          </button>
         </div>
         <div id="opciones-cajetin">
           <label class="campo">Título <input id="salida-titulo" type="text" maxlength="80" /></label>
@@ -199,18 +292,25 @@
             <option value="pdf">PDF para imprimir</option>
           </select>
         </label>
-        <button id="btn-descargar" type="button" class="boton-principal">Descargar mapa</button>
-        <p class="ayuda">El enlace compartido lleva el diseño del mapa, pero no
-          tus capas ni tus fotos. Para conservarlo todo, guarda el proyecto
-          como archivo.</p>
+        <button id="btn-descargar" type="button" class="boton-principal">
+          <span data-icono="descargar"></span><span id="descargar-texto">Descargar mapa</span>
+        </button>
+        <p class="ayuda" style="margin-top:14px">¿Quieres enseñarlo antes de imprimirlo?
+          Pulsa <strong>Compartir</strong> arriba: el enlace lleva el diseño del mapa,
+          pero no tus capas ni tus fotos.</p>
       </div>
 
       <footer id="pie-panel">
         <span>Datos © OpenStreetMap contributors</span>
+        <span class="atajos" title="Atajos de teclado">
+          <span data-icono="teclado"></span><kbd>/</kbd><kbd>1</kbd>–<kbd>4</kbd>
+        </span>
         <a href="/licencias.html">Licencias</a>
       </footer>
     </aside>
   </main>
+
+  <div id="toasts" role="status" aria-live="polite"></div>
 
   <script type="module" src="/src/main.ts"></script>
 </body>

@@ -113,9 +113,9 @@ export function estadoPorDefecto(): Estado {
       mostrarBrujula: true,
       mostrarEscala: true,
       mostrarQr: false,
-      tamanoId: 'a4-vertical',
-      anchoMm: 210,
-      altoMm: 297,
+      tamanoId: 'a4-apaisado',
+      anchoMm: 297,
+      altoMm: 210,
       dpi: 300,
       formato: 'png',
     },
@@ -189,7 +189,10 @@ export function sanearEstado(bruto: unknown): Estado {
     ] as const) {
       if (typeof s[c] === 'boolean') salida[c] = s[c] as boolean;
     }
-    if (esTexto(s.tamanoId)) salida.tamanoId = s.tamanoId;
+    if (esTexto(s.tamanoId)) {
+      // Migración: el antiguo «a4-horizontal» es hoy «A4 apaisado».
+      salida.tamanoId = s.tamanoId === 'a4-horizontal' ? 'a4-apaisado' : s.tamanoId;
+    }
     if (esNumero(s.anchoMm)) salida.anchoMm = Math.min(2000, Math.max(30, s.anchoMm));
     if (esNumero(s.altoMm)) salida.altoMm = Math.min(2000, Math.max(30, s.altoMm));
     if (esNumero(s.dpi)) salida.dpi = Math.min(600, Math.max(72, s.dpi));

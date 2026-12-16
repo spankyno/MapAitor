@@ -4,6 +4,7 @@ Mapas póster dibujados a mano, en español, gratis y sin registro.
 Busca un lugar, elige uno de los **28 estilos propios**, añade tus rutas
 y fotos georreferenciadas para verlas sobre el mapa, y descarga el
 resultado listo para imprimir o compartir, **con cajetín o solo el mapa**.
+Por defecto el mapa se ofrece en **A4 apaisado** (3508 × 2480 px a 300 dpi).
 
 Pensado solo para **ordenador de escritorio** y construido bajo un
 principio: simplicidad de uso y de apariencia.
@@ -38,10 +39,15 @@ principio: simplicidad de uso y de apariencia.
   enlace compartido. En modo «solo el mapa» la imagen va a sangre completa.
 - **Descarga en PNG, JPG, WebP y PDF**, en tamaños predefinidos
   (A5–A2 a 300 dpi, pantallas, Instagram) o personalizado en mm y dpi.
-- **Guardado automático** en tu navegador con recuperación al volver,
-  **guardar/abrir proyecto** como archivo JSON (con capas y fotos) y
-  **enlace compartible** con el diseño en la URL (sin tus archivos: las
-  capas y fotos no viajan en el enlace).
+- **Compartir** con panel propio: enlace visible, botón de copiar con
+  confirmación, código QR de vista previa y envío directo por WhatsApp o
+  correo. El enlace lleva el diseño (lugar, estilo, notas y salida) en la
+  URL, pero **no tus capas ni tus fotos**.
+- **Guardado automático** en tu navegador con recuperación al volver y
+  **guardar/abrir proyecto** como archivo JSON (con capas y fotos).
+- **Interfaz premium y sencilla**: iconos SVG propios, póster enmarcado
+  sobre fondo neutro, pestañas segmentadas, avisos tipo toast y atajos de
+  teclado discretos (`/` para buscar, `1`–`4` para cambiar de pestaña).
 
 Tus archivos no salen de tu navegador: todo se procesa en local y no hay
 backend ni cuentas.
@@ -79,7 +85,7 @@ npm run preview  # sirve dist/ en local
 ```bash
 git init
 git add .
-git commit -m "MapAitor: primera versión"
+git commit -m "MapAitor"
 git branch -M main
 git remote add origin https://github.com/TU-USUARIO/MapAitor.git
 git push -u origin main

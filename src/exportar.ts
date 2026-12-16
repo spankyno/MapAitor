@@ -17,11 +17,12 @@ export interface TamanoPreset {
 }
 
 export const TAMANOS: TamanoPreset[] = [
-  { id: 'a5-vertical', nombre: 'A5 vertical (300 dpi)', anchoPx: 1748, altoPx: 2480 },
+  { id: 'a4-apaisado', nombre: 'A4 apaisado (300 dpi)', anchoPx: 3508, altoPx: 2480 },
   { id: 'a4-vertical', nombre: 'A4 vertical (300 dpi)', anchoPx: 2480, altoPx: 3508 },
-  { id: 'a4-horizontal', nombre: 'A4 horizontal (300 dpi)', anchoPx: 3508, altoPx: 2480 },
+  { id: 'a5-vertical', nombre: 'A5 vertical (300 dpi)', anchoPx: 1748, altoPx: 2480 },
+  { id: 'a5-apaisado', nombre: 'A5 apaisado (300 dpi)', anchoPx: 2480, altoPx: 1748 },
   { id: 'a3-vertical', nombre: 'A3 vertical (300 dpi)', anchoPx: 3508, altoPx: 4961 },
-  { id: 'a3-horizontal', nombre: 'A3 horizontal (300 dpi)', anchoPx: 4961, altoPx: 3508 },
+  { id: 'a3-horizontal', nombre: 'A3 apaisado (300 dpi)', anchoPx: 4961, altoPx: 3508 },
   { id: 'a2-vertical', nombre: 'A2 vertical (300 dpi)', anchoPx: 4961, altoPx: 7016 },
   { id: 'pantalla-4k', nombre: 'Pantalla 4K', anchoPx: 3840, altoPx: 2160 },
   { id: 'pantalla-fullhd', nombre: 'Pantalla Full HD', anchoPx: 1920, altoPx: 1080 },
@@ -39,7 +40,10 @@ export function pixelesSalida(estado: Estado): { ancho: number; alto: number } {
       alto: Math.round((s.altoMm / 25.4) * s.dpi),
     };
   }
-  const preset = TAMANOS.find((t) => t.id === s.tamanoId) ?? TAMANOS[1];
+  const preset =
+    TAMANOS.find((t) => t.id === s.tamanoId) ??
+    TAMANOS.find((t) => t.id === 'a4-apaisado') ??
+    TAMANOS[0];
   return { ancho: preset.anchoPx, alto: preset.altoPx };
 }
 
