@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import {
-  CLAVE_AUTOGUARDADO, autoguardar, codificarParaUrl, decodificarDeUrl,
-  enlaceCompartido, estadoPorDefecto, formatearCoordenadas,
+  CLAVE_AUTOGUARDADO, IDS_ESTILO_ENLACE, IDS_TAMANO_ENLACE, autoguardar,
+  codificarParaUrl, decodificarDeUrl, enlaceCompartido, estadoPorDefecto,
+  formatearCoordenadas,
   recuperarAutoguardado, sanearEstado,
 } from '../src/estado';
 import { ESTILOS } from '../src/estilos';
+import { TAMANOS } from '../src/exportar';
 import { coordenadasValidas } from '../src/fotos';
 
 describe('estilos', () => {
@@ -162,7 +164,8 @@ describe('enlace corto para QR escaneable', () => {
     estado.salida.titulo = 'SALAMANCA';
     estado.notas = [{ id: 'n1', texto: 'Aquí dormimos', lng: -5.66, lat: 40.97, tamano: 22, color: '#33302a' }];
     const enlace = enlaceCompartido(estado, 'https://mapaitor.pages.dev/');
-    expect(enlace.length).toBeLessThan(320);
+    // Formato binario v2: 86 caracteres medidos (antes 265 con JSON).
+    expect(enlace.length).toBeLessThan(110);
     const recuperado = decodificarDeUrl(enlace.split('#d=')[1]);
     expect(recuperado!.lugar).toBe('Salamanca');
     expect(recuperado!.estiloId).toBe('azulejo');
@@ -171,6 +174,65 @@ describe('enlace corto para QR escaneable', () => {
     expect(recuperado!.notas[0].texto).toBe('Aquí dormimos');
     expect(recuperado!.notas[0].tamano).toBe(22);
     expect(recuperado!.notas[0].id).toBeTruthy();
+  });
+
+  it('las listas de índices del enlace coinciden con estilos y tamaños', () => {
+    expect([...IDS_ESTILO_ENLACE]).toEqual(ESTILOS.map((e) => e.id));
+    expect([...IDS_TAMANO_ENLACE]).toEqual(TAMANOS.map((t) => t.id));
+  });
+
+  it('un diseño cargado sigue corto y conserva lo esencial', () => {
+    const estado = estadoPorDefecto();
+    estado.centro = [-8.54485, 42.88052];
+    estado.zoom = 14.37;
+    estado.rotacion = 23.4;
+    estado.lugar = 'Santiago de Compostela';
+    estado.estiloId = 'camino';
+    estado.aspereza = 2.1;
+    estado.densidad = 'muchas';
+    estado.ocultar = { edificios: true, callesMenores: false, etiquetas: false, pois: true };
+    estado.paletaPersonalizada = { agua: '#2e6da8', callePrincipal: '#96682e' };
+    estado.notas = [
+      { id: 'n1', texto: 'Aquí dormimos', lng: -8.54, lat: 42.88, tamano: 26, color: '#b84a2b' },
+      { id: 'n2', texto: 'Catedral', lng: -8.544, lat: 42.881, tamano: 22, color: '#33302a' },
+    ];
+    estado.salida.titulo = 'CAMINO DE SANTIAGO';
+    estado.salida.subtitulo = 'Verano 2026';
+    estado.salida.mostrarQr = true;
+    estado.salida.tamanoId = 'a3-horizontal';
+    estado.salida.tamanoConfirmado = true;
+    estado.salida.formato = 'pdf';
+    const enlace = enlaceCompartido(estado, 'https://mapaitor.pages.dev/');
+    // 187 caracteres medidos (antes 757 con JSON): QR versión 10 en vez de 22.
+    expect(enlace.length).toBeLessThan(220);
+    const r = decodificarDeUrl(enlace.split('#d=')[1])!;
+    expect(r.centro[0]).toBeCloseTo(-8.54485, 5);
+    expect(r.centro[1]).toBeCloseTo(42.88052, 5);
+    expect(r.zoom).toBeCloseTo(14.37, 1);
+    expect(r.rotacion).toBeCloseTo(23.4, 0);
+    expect(r.estiloId).toBe('camino');
+    expect(r.paletaPersonalizada).toEqual({ agua: '#2e6da8', callePrincipal: '#96682e' });
+    expect(r.notas.map((n) => n.texto)).toEqual(['Aquí dormimos', 'Catedral']);
+    expect(r.notas[0].tamano).toBe(26);
+    expect(r.notas[0].color).toBe('#b84a2b');
+    expect(r.salida.titulo).toBe('CAMINO DE SANTIAGO');
+    expect(r.salida.subtitulo).toBe('Verano 2026');
+    expect(r.salida.mostrarQr).toBe(true);
+    expect(r.salida.tamanoId).toBe('a3-horizontal');
+    expect(r.salida.formato).toBe('pdf');
+  });
+
+  it('los enlaces antiguos de solo diferencias siguen abriéndose', () => {
+    const json = JSON.stringify({
+      centro: [-5.66388, 40.96882], zoom: 12.5, lugar: 'Salamanca',
+      estiloId: 'azulejo', salida: { titulo: 'SALAMANCA' },
+    });
+    const codigo = btoa(String.fromCharCode(...new TextEncoder().encode(json)))
+      .replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    const r = decodificarDeUrl(codigo)!;
+    expect(r.lugar).toBe('Salamanca');
+    expect(r.estiloId).toBe('azulejo');
+    expect(r.salida.titulo).toBe('SALAMANCA');
   });
 
   it('los enlaces antiguos con el estado completo siguen abriéndose', () => {

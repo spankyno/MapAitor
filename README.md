@@ -51,9 +51,12 @@ principio: simplicidad de uso y de apariencia.
 - **Descarga en PNG, JPG, WebP y PDF**, en tamaños predefinidos
   (A5–A2 a 300 dpi, pantallas, Instagram) o personalizado en mm y dpi.
 - **Compartir** con panel propio: enlace visible, botón de copiar con
-  confirmación, código QR de vista previa y envío directo por WhatsApp o
-  correo. El enlace lleva el diseño (lugar, estilo, notas y salida) en la
-  URL, pero **no tus capas ni tus fotos**.
+  confirmación, código QR grande de vista previa y envío directo por
+  WhatsApp o correo. El enlace lleva el diseño (lugar, estilo, notas y
+  salida) en la URL con una codificación binaria compacta (un diseño
+  típico, unos 90 caracteres), para que el QR sea poco denso y la
+  cámara del móvil lo lea bien; los enlaces antiguos siguen abriéndose.
+  **No lleva tus capas ni tus fotos**.
 - **Guardado automático** en tu navegador con recuperación al volver y
   **guardar/abrir proyecto** como archivo JSON (con capas y fotos).
 - **Interfaz premium y sencilla**: iconos SVG propios, póster enmarcado

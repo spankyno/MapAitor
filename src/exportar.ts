@@ -8,6 +8,7 @@ import type { Estado } from './estado';
 import { enlaceCompartido, formatearCoordenadas } from './estado';
 import { FUENTES_CSS, obtenerEstilo, paletaEfectiva } from './estilos';
 import { construirEstiloMapa, registrarPatrones } from './mapa';
+import { generarQrPngDataUrl } from './qr';
 
 export interface TamanoPreset {
   id: string;
@@ -254,13 +255,9 @@ async function dibujarCajetin(
   if (s.mostrarQr) {
     try {
       const enlace = enlaceCompartido(estado, window.location.href);
-      const { default: QRCode } = await import('qrcode');
-      const qrUrl = await QRCode.toDataURL(enlace, {
-        margin: 4, width: 720, errorCorrectionLevel: 'M',
-        color: { dark: '#000000', light: '#ffffff' },
-      });
+      const qrUrl = await generarQrPngDataUrl(enlace, 960);
       const qr = await cargarImagen(qrUrl);
-      const lado = alto * 0.88;
+      const lado = alto * 0.94; // lo mayor posible en el cajetín, con su margen blanco
       xDerecha -= lado;
       ctx.drawImage(qr, xDerecha, y + (alto - lado) / 2, lado, lado);
       xDerecha -= margen * 0.6;

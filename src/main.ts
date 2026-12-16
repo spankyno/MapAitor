@@ -24,6 +24,7 @@ import {
   aplicarDensidad, aplicarOcultos, construirEstiloMapa, construirEstiloPlano,
   registrarPatrones,
 } from './mapa';
+import { generarQrSvgDataUrl } from './qr';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 
@@ -1115,10 +1116,7 @@ function actualizarCajetinPrevia(): void {
   const qr = $<HTMLImageElement>('cajetin-qr');
   if (s.mostrarQr) {
     qr.hidden = false;
-    import('qrcode').then(({ default: QRCode }) => QRCode.toDataURL(enlaceCompartido(estado, window.location.href), {
-        margin: 4, width: 420, errorCorrectionLevel: 'M',
-        color: { dark: '#000000', light: '#ffffff' },
-      }))
+    generarQrSvgDataUrl(enlaceCompartido(estado, window.location.href))
       .then((url) => { qr.src = url; })
       .catch(() => { qr.hidden = true; });
   } else {
@@ -1288,12 +1286,7 @@ function actualizarPanelCompartir(): void {
     `mailto:?subject=${encodeURIComponent(`Mi mapa de ${estado.lugar} — MapAitor`)}` +
     `&body=${encodeURIComponent(texto)}`;
   $<HTMLAnchorElement>('compartir-abrir').href = enlace;
-  import('qrcode')
-    .then(({ default: QRCode }) =>
-      QRCode.toDataURL(enlace, {
-        margin: 4, width: 560, errorCorrectionLevel: 'M',
-        color: { dark: '#000000', light: '#ffffff' },
-      }))
+  generarQrSvgDataUrl(enlace)
     .then((url) => { $<HTMLImageElement>('compartir-qr-img').src = url; })
     .catch(() => { /* el enlace sigue disponible sin QR */ });
 }
