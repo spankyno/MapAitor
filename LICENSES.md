@@ -1,0 +1,38 @@
+# Licencias — MapAitor
+
+## Datos y servicios
+
+- **OpenStreetMap**: datos © OpenStreetMap contributors, disponibles bajo
+  la Open Database License (ODbL) 1.0.
+  https://www.openstreetmap.org/copyright
+- **OpenFreeMap / OpenMapTiles**: teselas vectoriales servidas por la
+  instancia pública de OpenFreeMap (https://openfreemap.org), con datos de
+  OpenStreetMap. Atribución requerida: «© OpenMapTiles Data from
+  OpenStreetMap». El proyecto OpenFreeMap es MIT.
+- **Photon** (komoot): buscador de lugares sobre datos OpenStreetMap,
+  instancia pública https://photon.komoot.io, uso razonable sin clave.
+
+## Librerías de código abierto
+
+| Librería | Uso en MapAitor | Licencia |
+|---|---|---|
+| maplibre-gl | Motor de mapa vectorial | BSD-3-Clause |
+| roughjs | Trazo dibujado a mano de capas y notas | MIT |
+| fast-xml-parser | Lectura GPX/KML/TCX | MIT |
+| jszip | Apertura de KMZ | MIT o GPL-3.0 (doble licencia; se usa bajo MIT) |
+| exifr | Lectura de EXIF GPS de las fotos | MIT |
+| fit-file-parser | Lectura de archivos FIT | MIT |
+| pdf-lib | Generación del PDF | MIT |
+| qrcode | Código QR del cajetín | MIT |
+| vite, typescript, vitest | Solo en desarrollo (no van en la web) | MIT |
+
+Los textos completos de cada licencia acompañan a cada paquete en
+`node_modules/<paquete>/LICENSE` tras ejecutar `npm install`, y los
+avisos de copyright de cada autor se conservan en los archivos
+distribuidos por npm.
+
+## Código de MapAitor
+
+Código, estilos, textos y recursos gráficos de MapAitor son propios de
+su autor. Es una reimplementación limpia e independiente, sin código ni
+recursos de terceros más allá de las librerías y datos citados arriba.

@@ -1,0 +1,134 @@
+# MapAitor
+
+Mapas póster dibujados a mano, en español, gratis y sin registro.
+Busca un lugar, elige uno de los **28 estilos propios**, añade tus rutas
+y fotos georreferenciadas para verlas sobre el mapa, y descarga el
+resultado listo para imprimir o compartir, **con cajetín o solo el mapa**.
+
+Pensado solo para **ordenador de escritorio** y construido bajo un
+principio: simplicidad de uso y de apariencia.
+
+## Qué hace
+
+- **Buscar lugares** con autocompletado (Photon, gratuito y sin clave),
+  encuadrar, acercar, girar, bloquear el mapa y alternar mapa plano/dibujado.
+- **28 estilos** definidos como datos: Lápiz, Tinta china, Bolígrafo azul,
+  Acuarela, Blueprint, Papel vintage, Mapa del tesoro, Grabado, Linograbado,
+  Risografía, Pop, Bauhaus, Art déco, Mediterráneo, Alpino, Carta náutica,
+  Pizarra, Oscuro nocturno, Papel kraft, Atlas escolar, Azulejo, Camino,
+  Plano de metro, Topográfico clásico, Vidriera, Bordado, Manga y Neón.
+  Las miniaturas de estilo se generan con tu encuadre actual.
+- **Aspereza del trazo** ajustable y **editor de colores por capas**
+  (fondo, agua, parques, bosques, edificios, calles, etiquetas).
+- **Densidad de etiquetas** (pocas / normal / muchas) y opción de ocultar
+  edificios, calles menores, etiquetas y puntos de interés.
+- **Capas del usuario solo para visualizar** — no se calcula nada con ellas
+  (sin distancia, desnivel ni estadísticas): GPX, KML, KMZ, GeoJSON, TCX y
+  FIT. Cada capa se puede renombrar, mostrar/ocultar, colorear, cambiar
+  grosor y opacidad, reordenar, encuadrar y eliminar. Los waypoints se
+  dibujan como pines con su nombre.
+- **Pines de fotos georreferenciadas** (JPEG, PNG, WebP y HEIC/HEIF cuando
+  el navegador sabe decodificarlo): se lee el GPS del EXIF en tu navegador
+  y la foto se coloca como miniatura en su coordenada, con marco polaroid,
+  circular o sin marco. Las fotos sin GPS se avisan y no se colocan.
+- **Notas propias** manuscritas sobre el mapa, con texto, color y tamaño.
+- **Salida con cajetín o solo el mapa.** El cajetín incluye título,
+  subtítulo o fecha, coordenadas, **leyenda automática** de capas y fotos,
+  **brújula** según la rotación, **escala gráfica** y **QR opcional** al
+  enlace compartido. En modo «solo el mapa» la imagen va a sangre completa.
+- **Descarga en PNG, JPG, WebP y PDF**, en tamaños predefinidos
+  (A5–A2 a 300 dpi, pantallas, Instagram) o personalizado en mm y dpi.
+- **Guardado automático** en tu navegador con recuperación al volver,
+  **guardar/abrir proyecto** como archivo JSON (con capas y fotos) y
+  **enlace compartible** con el diseño en la URL (sin tus archivos: las
+  capas y fotos no viajan en el enlace).
+
+Tus archivos no salen de tu navegador: todo se procesa en local y no hay
+backend ni cuentas.
+
+## Limitaciones conocidas
+
+- **No hay exportación SVG.** Sin un render vectorial fiel sería engañoso
+  ofrecer un SVG con la imagen incrustada. PNG/JPG/WebP/PDF sí son fieles
+  a la vista previa.
+- **HEIC** depende del navegador: Safari lo decodifica; Chrome/Edge en
+  Windows normalmente no. En ese caso la app avisa y pide convertir la
+  foto a JPEG antes de añadirla.
+- **FIT** se lee con la librería `fit-file-parser`; si un archivo concreto
+  no trae posiciones legibles, la app lo dice y no inventa la ruta.
+- La resolución máxima de salida es de **9000 px** por el lado mayor
+  (límite práctico del navegador); si pides más, se reduce y se avisa.
+- Las miniaturas de estilo son una **aproximación** generada desde tu
+  encuadre actual; el estilo real se aplica al hacer clic.
+- Solo escritorio: en pantallas estrechas se muestra un aviso.
+
+## Ejecutar en local
+
+Requisitos: Node.js 20 o superior.
+
+```bash
+npm install
+npm run dev      # servidor de desarrollo
+npm test         # pruebas unitarias
+npm run build    # genera dist/
+npm run preview  # sirve dist/ en local
+```
+
+## Subir a GitHub
+
+```bash
+git init
+git add .
+git commit -m "MapAitor: primera versión"
+git branch -M main
+git remote add origin https://github.com/TU-USUARIO/MapAitor.git
+git push -u origin main
+```
+
+(`node_modules/` y `dist/` ya están en `.gitignore`.)
+
+## Desplegar en Cloudflare Pages
+
+1. En Cloudflare: **Workers & Pages → Create → Pages → Connect to Git**
+   y elige el repositorio de MapAitor.
+2. Configuración de build exacta:
+   - **Framework preset:** None (o Vite, da igual si rellenas lo siguiente)
+   - **Build command:** `npm run build`
+   - **Build output directory:** `dist`
+   - **Root directory:** `/` (la raíz del repo)
+3. **Sin variables de entorno.** No hace falta ninguna: las teselas de
+   OpenFreeMap y el buscador Photon son gratuitos y sin clave.
+4. Deploy. Cada `git push` a `main` redespliega automáticamente.
+
+Las cabeceras de seguridad van en `public/_headers` y Cloudflare Pages
+las aplica solo. La CSP permite únicamente los hosts reales que usa la
+app: `tiles.openfreemap.org` (teselas y glifos) y `photon.komoot.io`
+(buscador).
+
+## Dónde pegar tu tracker de visitas
+
+En `index.html`, en el comentario marcado como
+`TRACKER DE VISITAS DE AITOR`, justo antes de `</head>`. Pega ahí tu
+script tal cual. Importante: si lo añades, permite también su dominio en
+la Content-Security-Policy de `public/_headers` (directivas `script-src`
+y `connect-src`), o el navegador bloqueará el script.
+
+## Licencias y atribuciones
+
+- Datos del mapa: **© OpenStreetMap contributors**, bajo la
+  [Open Database License](https://www.openstreetmap.org/copyright).
+  El crédito va siempre visible en una esquina, también en la imagen
+  descargada y en el modo «solo el mapa»: es una obligación legal de
+  los datos, no una marca de terceros.
+- Teselas vectoriales: [OpenFreeMap](https://openfreemap.org)
+  (© OpenMapTiles, datos de OpenStreetMap), instancia pública gratuita
+  sin clave ni límites de vistas.
+- Buscador de lugares: [Photon](https://photon.komoot.io), de komoot,
+  sobre datos OpenStreetMap.
+- Librerías: MapLibre GL JS (BSD-3-Clause), Rough.js (MIT),
+  fast-xml-parser (MIT), JSZip (MIT/GPL-3.0), exifr (MIT),
+  fit-file-parser (MIT), pdf-lib (MIT) y qrcode (MIT).
+  Detalle en [LICENSES.md](LICENSES.md) y en la página `/licencias.html`.
+
+MapAitor es una reimplementación limpia e independiente: código, estilos,
+textos y recursos son propios.
