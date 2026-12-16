@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
-  autoguardar, codificarParaUrl, decodificarDeUrl, estadoPorDefecto,
-  formatearCoordenadas, recuperarAutoguardado, sanearEstado,
+  CLAVE_AUTOGUARDADO, autoguardar, codificarParaUrl, decodificarDeUrl,
+  enlaceCompartido, estadoPorDefecto, formatearCoordenadas,
+  recuperarAutoguardado, sanearEstado,
 } from '../src/estado';
 import { ESTILOS } from '../src/estilos';
 import { coordenadasValidas } from '../src/fotos';
@@ -142,5 +143,68 @@ describe('coordenadas de fotos', () => {
   it('formatea coordenadas con hemisferios en español', () => {
     expect(formatearCoordenadas(-3.6812, 42.3448)).toBe('42.3448° N, 3.6812° O');
     expect(formatearCoordenadas(2.1734, -41.3851)).toBe('41.3851° S, 2.1734° E');
+  });
+});
+
+describe('enlace corto para QR escaneable', () => {
+  it('el diseño por defecto produce un enlace muy corto', () => {
+    const enlace = enlaceCompartido(estadoPorDefecto(), 'https://mapaitor.pages.dev/');
+    // Antes viajaba el estado completo (~600 caracteres de código).
+    expect(enlace.length).toBeLessThan(120);
+  });
+
+  it('un diseño típico sigue siendo corto y se restaura entero', () => {
+    const estado = estadoPorDefecto();
+    estado.centro = [-5.66388, 40.96882];
+    estado.zoom = 12.5;
+    estado.lugar = 'Salamanca';
+    estado.estiloId = 'azulejo';
+    estado.salida.titulo = 'SALAMANCA';
+    estado.notas = [{ id: 'n1', texto: 'Aquí dormimos', lng: -5.66, lat: 40.97, tamano: 22, color: '#33302a' }];
+    const enlace = enlaceCompartido(estado, 'https://mapaitor.pages.dev/');
+    expect(enlace.length).toBeLessThan(320);
+    const recuperado = decodificarDeUrl(enlace.split('#d=')[1]);
+    expect(recuperado!.lugar).toBe('Salamanca');
+    expect(recuperado!.estiloId).toBe('azulejo');
+    expect(recuperado!.salida.tamanoId).toBe('a4-apaisado');
+    expect(recuperado!.notas).toHaveLength(1);
+    expect(recuperado!.notas[0].texto).toBe('Aquí dormimos');
+    expect(recuperado!.notas[0].tamano).toBe(22);
+    expect(recuperado!.notas[0].id).toBeTruthy();
+  });
+
+  it('los enlaces antiguos con el estado completo siguen abriéndose', () => {
+    const antiguo = estadoPorDefecto();
+    antiguo.lugar = 'Bilbao';
+    antiguo.salida.tamanoId = 'a4-vertical';
+    const json = JSON.stringify(antiguo);
+    const codigo = btoa(String.fromCharCode(...new TextEncoder().encode(json)))
+      .replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    const recuperado = decodificarDeUrl(codigo);
+    expect(recuperado!.lugar).toBe('Bilbao');
+    expect(recuperado!.salida.tamanoId).toBe('a4-vertical');
+  });
+});
+
+describe('migración del autoguardado vertical antiguo', () => {
+  const almacenCon = (valor: unknown) => ({
+    getItem: (k: string) => (k === CLAVE_AUTOGUARDADO ? JSON.stringify(valor) : null),
+    setItem: () => undefined,
+    removeItem: () => undefined,
+    clear: () => undefined,
+    key: () => null,
+    length: 0,
+  }) as Storage;
+
+  it('un A4 vertical no elegido se migra a apaisado', () => {
+    const recuperado = recuperarAutoguardado(
+      almacenCon({ salida: { tamanoId: 'a4-vertical' } }));
+    expect(recuperado!.salida.tamanoId).toBe('a4-apaisado');
+  });
+
+  it('un A4 vertical elegido expresamente se respeta', () => {
+    const recuperado = recuperarAutoguardado(
+      almacenCon({ salida: { tamanoId: 'a4-vertical', tamanoConfirmado: true } }));
+    expect(recuperado!.salida.tamanoId).toBe('a4-vertical');
   });
 });

@@ -11,8 +11,11 @@ principio: simplicidad de uso y de apariencia.
 
 ## Qué hace
 
-- **Buscar lugares** con autocompletado (Photon, gratuito y sin clave),
-  encuadrar, acercar, girar, bloquear el mapa y alternar mapa plano/dibujado.
+- **Buscar lugares** con autocompletado de ciudades y pueblos (Open-Meteo,
+  gratuito y sin clave); para una calle o un lugar concreto, escribe y pulsa
+  Intro (búsqueda exacta con Nominatim, solo bajo demanda, como exige su
+  política de uso). Encuadrar, acercar, girar, bloquear el mapa y alternar
+  mapa plano/dibujado.
 - **28 estilos** definidos como datos: Lápiz, Tinta china, Bolígrafo azul,
   Acuarela, Blueprint, Papel vintage, Mapa del tesoro, Grabado, Linograbado,
   Risografía, Pop, Bauhaus, Art déco, Mediterráneo, Alpino, Carta náutica,
@@ -33,6 +36,7 @@ principio: simplicidad de uso y de apariencia.
   y la foto se coloca como miniatura en su coordenada, con marco polaroid,
   circular o sin marco. Las fotos sin GPS se avisan y no se colocan.
 - **Notas propias** manuscritas sobre el mapa, con texto, color y tamaño.
+  Se mueven arrastrándolas con el ratón.
 - **Salida con cajetín o solo el mapa.** El cajetín incluye título,
   subtítulo o fecha, coordenadas, **leyenda automática** de capas y fotos,
   **brújula** según la rotación, **escala gráfica** y **QR opcional** al
@@ -103,13 +107,14 @@ git push -u origin main
    - **Build output directory:** `dist`
    - **Root directory:** `/` (la raíz del repo)
 3. **Sin variables de entorno.** No hace falta ninguna: las teselas de
-   OpenFreeMap y el buscador Photon son gratuitos y sin clave.
+   OpenFreeMap y los buscadores son gratuitos y sin clave.
 4. Deploy. Cada `git push` a `main` redespliega automáticamente.
 
 Las cabeceras de seguridad van en `public/_headers` y Cloudflare Pages
 las aplica solo. La CSP permite únicamente los hosts reales que usa la
-app: `tiles.openfreemap.org` (teselas y glifos) y `photon.komoot.io`
-(buscador).
+app: `tiles.openfreemap.org` (teselas y glifos),
+`geocoding-api.open-meteo.com` (autocompletado de lugares) y
+`nominatim.openstreetmap.org` (búsqueda exacta al pulsar Intro).
 
 ## Dónde pegar tu tracker de visitas
 
@@ -129,8 +134,11 @@ y `connect-src`), o el navegador bloqueará el script.
 - Teselas vectoriales: [OpenFreeMap](https://openfreemap.org)
   (© OpenMapTiles, datos de OpenStreetMap), instancia pública gratuita
   sin clave ni límites de vistas.
-- Buscador de lugares: [Photon](https://photon.komoot.io), de komoot,
-  sobre datos OpenStreetMap.
+- Buscador de lugares: autocompletado con la
+  [API de geocodificación de Open-Meteo](https://open-meteo.com/en/docs/geocoding-api)
+  (datos GeoNames, CC BY 4.0) y búsqueda exacta con
+  [Nominatim](https://nominatim.openstreetmap.org) sobre datos
+  OpenStreetMap, solo al pulsar Intro y con caché, según su política de uso.
 - Librerías: MapLibre GL JS (BSD-3-Clause), Rough.js (MIT),
   fast-xml-parser (MIT), JSZip (MIT/GPL-3.0), exifr (MIT),
   fit-file-parser (MIT), pdf-lib (MIT) y qrcode (MIT).

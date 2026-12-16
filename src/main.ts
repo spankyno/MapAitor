@@ -4,6 +4,8 @@
 import { Map as MapaLibre } from 'maplibre-gl';
 import './estilos-ui.css';
 import { dibujarAdornos } from './adornos';
+import { buscarExacto, buscarLugares } from './buscador';
+import type { ResultadoLugar } from './buscador';
 import { leerArchivoCapa, limitesCapa } from './capas';
 import type { Estado, Paleta } from './estado';
 import {
@@ -119,18 +121,34 @@ function redibujarAdornos(): void {
   });
 }
 
+let estiloPendiente = false;
+
 function aplicarEstiloActual(): void {
   const estilo = obtenerEstilo(estado.estiloId);
-  mapa.setStyle(
-    modoPlano
-      ? construirEstiloPlano()
-      : construirEstiloMapa(
-          estilo,
-          paletaEfectiva(estilo, estado.paletaPersonalizada),
-          estado.ocultar,
-          estado.densidad,
-        ),
-  );
+  if (!mapa.isStyleLoaded()) {
+    // Aplicar cambios con el estilo a medio cargar provoca el aviso
+    // «Unable to perform style diff» de MapLibre: se espera a que cargue
+    // y se aplica entonces el estado más reciente, una sola vez.
+    if (!estiloPendiente) {
+      estiloPendiente = true;
+      mapa.once('styledata', () => {
+        estiloPendiente = false;
+        aplicarEstiloActual();
+      });
+    }
+  } else {
+    mapa.setStyle(
+      modoPlano
+        ? construirEstiloPlano()
+        : construirEstiloMapa(
+            estilo,
+            paletaEfectiva(estilo, estado.paletaPersonalizada),
+            estado.ocultar,
+            estado.densidad,
+          ),
+      { diff: false },
+    );
+  }
   document.querySelectorAll('.tarjeta-estilo').forEach((tarjeta) => {
     const activa = (tarjeta as HTMLElement).dataset.estilo === estado.estiloId;
     tarjeta.classList.toggle('activa', activa);
@@ -173,13 +191,73 @@ mapa.on('click', (evento) => {
   renderizarListas();
   redibujarAdornos();
   cambiado();
-  mensaje('Nota colocada. Edita su texto en la pestaña Capas.', true);
+  mensaje('Nota colocada. Arrástrala para moverla y edita su texto en la pestaña Capas.', true);
 });
 document.addEventListener('keydown', (evento) => {
   if (evento.key === 'Escape' && colocandoNota) {
     colocandoNota = false;
     $('colocando-nota').hidden = true;
   }
+});
+
+
+// --- Mover notas arrastrando -------------------------------------------------
+// Las notas se dibujan en el lienzo de adornos; el arrastre se detecta
+// sobre la zona del mapa y desactiva el desplazamiento del mapa mientras
+// dura, para que no se muevan las dos cosas a la vez.
+
+function notaEnPunto(x: number, y: number) {
+  const ctx = lienzoAdornos.getContext('2d')!;
+  for (let i = estado.notas.length - 1; i >= 0; i -= 1) {
+    const nota = estado.notas[i];
+    const p = mapa.project([nota.lng, nota.lat]);
+    ctx.font = `${nota.tamano}px ${FUENTES_CSS.manuscrita}`;
+    const ancho = Math.max(ctx.measureText(nota.texto).width, 30);
+    if (Math.abs(x - p.x) <= ancho / 2 + 8 && y >= p.y - nota.tamano && y <= p.y + nota.tamano * 0.8) {
+      return nota;
+    }
+  }
+  return null;
+}
+
+let notaArrastrada: (typeof estado.notas)[number] | null = null;
+const zonaMapa = $('mapa-zona');
+
+zonaMapa.addEventListener('mousedown', (evento) => {
+  if (colocandoNota || bloqueado || evento.button !== 0) return;
+  const rect = zonaMapa.getBoundingClientRect();
+  const nota = notaEnPunto(evento.clientX - rect.left, evento.clientY - rect.top);
+  if (!nota) return;
+  evento.preventDefault();
+  evento.stopPropagation();
+  notaArrastrada = nota;
+  mapa.dragPan.disable();
+  zonaMapa.classList.add('arrastrando-nota');
+});
+
+window.addEventListener('mousemove', (evento) => {
+  const rect = zonaMapa.getBoundingClientRect();
+  const x = evento.clientX - rect.left;
+  const y = evento.clientY - rect.top;
+  if (notaArrastrada) {
+    const lngLat = mapa.unproject([x, y]);
+    notaArrastrada.lng = lngLat.lng;
+    notaArrastrada.lat = lngLat.lat;
+    redibujarAdornos();
+    return;
+  }
+  // Cursor de agarre al pasar sobre una nota.
+  if (!colocandoNota && !bloqueado && x >= 0 && y >= 0 && x <= rect.width && y <= rect.height) {
+    zonaMapa.classList.toggle('sobre-nota', notaEnPunto(x, y) !== null);
+  }
+});
+
+window.addEventListener('mouseup', () => {
+  if (!notaArrastrada) return;
+  notaArrastrada = null;
+  zonaMapa.classList.remove('arrastrando-nota');
+  if (!bloqueado) mapa.dragPan.enable();
+  cambiado(); // autoguardado, enlace y exportación ya llevan la nueva posición
 });
 
 // --- Miniaturas de estilo sobre el encuadre actual (mejora 9) ---------------
@@ -268,50 +346,64 @@ document.addEventListener('keydown', (evento) => {
   }
 });
 
-// --- Buscador de lugares (Photon, gratuito y sin clave) ----------------------
+// --- Buscador de lugares -----------------------------------------------------
+// Autocompletado con Open-Meteo; búsqueda exacta de calles con Nominatim
+// solo al pulsar Intro (su política prohíbe el autocompletado).
+// Photon dejó de responder desde el navegador (403 sin CORS).
 
-interface ResultadoPhoton {
-  nombre: string;
-  detalle: string;
-  lng: number;
-  lat: number;
-  extension?: [number, number, number, number];
-}
-
-const cacheBusqueda = new Map<string, ResultadoPhoton[]>();
 let temporizadorBusqueda: number | undefined;
+let busquedaEnCurso = 0;
 
-async function buscarLugares(texto: string): Promise<ResultadoPhoton[]> {
-  const clave = texto.toLowerCase();
-  const enCache = cacheBusqueda.get(clave);
-  if (enCache) return enCache;
-  const url = `https://photon.komoot.io/api/?q=${encodeURIComponent(texto)}&limit=7&lat=40.2&lon=-3.7`;
-  const respuesta = await fetch(url);
-  if (!respuesta.ok) throw new Error('El buscador no responde ahora mismo.');
-  const datos = (await respuesta.json()) as {
-    features: {
-      properties: Record<string, string | number[]>;
-      geometry: { coordinates: [number, number] };
-    }[];
-  };
-  const resultados = datos.features.map((f) => {
-    const p = f.properties;
-    const detalle = [p.city, p.county, p.state, p.country]
-      .filter((v, i, arr) => typeof v === 'string' && v && arr.indexOf(v) === i && v !== p.name)
-      .join(', ');
-    return {
-      nombre: String(p.name ?? texto),
-      detalle,
-      lng: f.geometry.coordinates[0],
-      lat: f.geometry.coordinates[1],
-      extension: Array.isArray(p.extent) ? (p.extent as [number, number, number, number]) : undefined,
-    };
-  });
-  cacheBusqueda.set(clave, resultados);
-  return resultados;
+function mostrarResultados(resultados: ResultadoLugar[], aviso?: string): void {
+  const lista = $('buscar-resultados');
+  lista.innerHTML = '';
+  for (const resultado of resultados) {
+    const li = document.createElement('li');
+    li.innerHTML = icono('lugar');
+    const textos = document.createElement('span');
+    const fuerte = document.createElement('span');
+    fuerte.textContent = resultado.nombre;
+    const pequeno = document.createElement('small');
+    pequeno.textContent = resultado.detalle;
+    textos.append(fuerte, pequeno);
+    li.appendChild(textos);
+    li.addEventListener('click', () => irALugar(resultado));
+    lista.appendChild(li);
+  }
+  if (aviso) {
+    const li = document.createElement('li');
+    li.className = 'buscar-aviso';
+    li.textContent = aviso;
+    lista.appendChild(li);
+  }
+  lista.hidden = resultados.length === 0 && !aviso;
 }
 
-function irALugar(resultado: ResultadoPhoton): void {
+async function ejecutarBusqueda(texto: string, exacta: boolean): Promise<void> {
+  const id = ++busquedaEnCurso;
+  $('buscador').classList.add('buscando');
+  try {
+    const resultados = exacta ? await buscarExacto(texto) : await buscarLugares(texto);
+    if (id !== busquedaEnCurso) return; // llegó una búsqueda más reciente
+    if (resultados.length === 0) {
+      mostrarResultados([], exacta
+        ? `Sin resultados para «${texto}». Prueba con la ciudad o el pueblo más cercano.`
+        : `Sin lugares para «${texto}». Pulsa Intro para buscar calles y lugares exactos.`);
+    } else {
+      mostrarResultados(resultados, exacta
+        ? undefined
+        : '¿Buscas una calle o un lugar concreto? Pulsa Intro.');
+    }
+  } catch {
+    if (id !== busquedaEnCurso) return;
+    mostrarResultados([], 'El buscador no responde ahora mismo. Comprueba tu conexión e inténtalo de nuevo.');
+    mensaje('El buscador no responde ahora mismo. Inténtalo de nuevo en un momento.');
+  } finally {
+    if (id === busquedaEnCurso) $('buscador').classList.remove('buscando');
+  }
+}
+
+function irALugar(resultado: ResultadoLugar): void {
   estado.lugar = resultado.nombre;
   if (!estado.salida.titulo || estado.salida.titulo === 'BURGOS') {
     estado.salida.titulo = resultado.nombre.toUpperCase();
@@ -319,9 +411,9 @@ function irALugar(resultado: ResultadoPhoton): void {
   }
   if (resultado.extension) {
     const [oeste, norte, este, sur] = resultado.extension;
-    mapa.fitBounds([[oeste, sur], [este, norte]], { padding: 30, duration: 900 });
+    mapa.fitBounds([[oeste, sur], [este, norte]], { padding: 30, duration: 900, maxZoom: 15 });
   } else {
-    mapa.flyTo({ center: [resultado.lng, resultado.lat], zoom: 13, duration: 900 });
+    mapa.flyTo({ center: [resultado.lng, resultado.lat], zoom: resultado.zoom ?? 13, duration: 900 });
   }
   $('buscar-resultados').hidden = true;
   cambiado();
@@ -332,35 +424,18 @@ entradaBuscar.addEventListener('input', () => {
   window.clearTimeout(temporizadorBusqueda);
   const texto = entradaBuscar.value.trim();
   if (texto.length < 3) {
+    busquedaEnCurso += 1;
     $('buscar-resultados').hidden = true;
     return;
   }
-  temporizadorBusqueda = window.setTimeout(async () => {
-    $('buscador').classList.add('buscando');
-    try {
-      const resultados = await buscarLugares(texto);
-      const lista = $('buscar-resultados');
-      lista.innerHTML = '';
-      for (const resultado of resultados) {
-        const li = document.createElement('li');
-        li.innerHTML = icono('lugar');
-        const textos = document.createElement('span');
-        const fuerte = document.createElement('span');
-        fuerte.textContent = resultado.nombre;
-        const pequeno = document.createElement('small');
-        pequeno.textContent = resultado.detalle;
-        textos.append(fuerte, pequeno);
-        li.appendChild(textos);
-        li.addEventListener('click', () => irALugar(resultado));
-        lista.appendChild(li);
-      }
-      lista.hidden = resultados.length === 0;
-    } catch {
-      mensaje('El buscador no responde ahora mismo. Inténtalo de nuevo en un momento.');
-    } finally {
-      $('buscador').classList.remove('buscando');
-    }
-  }, 350);
+  temporizadorBusqueda = window.setTimeout(() => void ejecutarBusqueda(texto, false), 300);
+});
+entradaBuscar.addEventListener('keydown', (evento) => {
+  if (evento.key !== 'Enter') return;
+  evento.preventDefault();
+  window.clearTimeout(temporizadorBusqueda);
+  const texto = entradaBuscar.value.trim();
+  if (texto.length >= 2) void ejecutarBusqueda(texto, true);
 });
 document.addEventListener('click', (evento) => {
   if (!(evento.target as HTMLElement).closest('#buscador')) {
@@ -369,7 +444,7 @@ document.addEventListener('click', (evento) => {
 });
 
 // Lugares de ejemplo.
-const EJEMPLOS: ResultadoPhoton[] = [
+const EJEMPLOS: ResultadoLugar[] = [
   { nombre: 'Burgos', detalle: '', lng: -3.6812, lat: 42.3448 },
   { nombre: 'Madrid', detalle: '', lng: -3.7038, lat: 40.4168 },
   { nombre: 'Barcelona', detalle: '', lng: 2.1734, lat: 41.3851 },
@@ -841,7 +916,10 @@ function actualizarCajetinPrevia(): void {
   const qr = $<HTMLImageElement>('cajetin-qr');
   if (s.mostrarQr) {
     qr.hidden = false;
-    import('qrcode').then(({ default: QRCode }) => QRCode.toDataURL(enlaceCompartido(estado, window.location.href), { margin: 1, width: 160 }))
+    import('qrcode').then(({ default: QRCode }) => QRCode.toDataURL(enlaceCompartido(estado, window.location.href), {
+        margin: 4, width: 420, errorCorrectionLevel: 'M',
+        color: { dark: '#000000', light: '#ffffff' },
+      }))
       .then((url) => { qr.src = url; })
       .catch(() => { qr.hidden = true; });
   } else {
@@ -875,8 +953,10 @@ function ajustarPoster(): void {
     w = h * proporcion;
   }
   const poster = $('poster');
-  poster.style.width = `${Math.max(320, w)}px`;
-  poster.style.height = `${Math.max(240, h)}px`;
+  // Sin mínimos que rompan la proporción: el póster se ve siempre con la
+  // forma del tamaño elegido (A4 apaisado = horizontal desde el inicio).
+  poster.style.width = `${Math.max(200, Math.floor(w))}px`;
+  poster.style.height = `${Math.max(140, Math.floor(h))}px`;
   window.setTimeout(() => {
     mapa.resize();
     redibujarAdornos();
@@ -951,6 +1031,7 @@ function enlazarSalida(): void {
   }
   selectorTamano.addEventListener('change', () => {
     s.tamanoId = selectorTamano.value;
+    s.tamanoConfirmado = true;
     sincronizarSalida(); cambiado();
   });
   const numericos: [string, 'anchoMm' | 'altoMm' | 'dpi'][] = [
@@ -1010,7 +1091,10 @@ function actualizarPanelCompartir(): void {
   $<HTMLAnchorElement>('compartir-abrir').href = enlace;
   import('qrcode')
     .then(({ default: QRCode }) =>
-      QRCode.toDataURL(enlace, { margin: 1, width: 220, color: { dark: '#2b2721', light: '#ffffff' } }))
+      QRCode.toDataURL(enlace, {
+        margin: 4, width: 560, errorCorrectionLevel: 'M',
+        color: { dark: '#000000', light: '#ffffff' },
+      }))
     .then((url) => { $<HTMLImageElement>('compartir-qr-img').src = url; })
     .catch(() => { /* el enlace sigue disponible sin QR */ });
 }

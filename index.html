@@ -37,7 +37,7 @@
     <div id="buscador">
       <span class="icono-buscar" data-icono="buscar" aria-hidden="true"></span>
       <input id="buscar" type="search" autocomplete="off"
-             placeholder="Buscar ciudad, calle o lugar…" aria-label="Buscar un lugar" />
+             placeholder="Buscar ciudad o lugar… (Intro: calles)" aria-label="Buscar un lugar" />
       <kbd class="atajo" title="Pulsa / para buscar">/</kbd>
       <ul id="buscar-resultados" hidden></ul>
     </div>
@@ -165,6 +165,7 @@
       <div class="panel-contenido" id="panel-lugar">
         <h2 class="panel-titulo">Elige el lugar</h2>
         <p class="ayuda">Busca arriba con <kbd>/</kbd>, o prueba uno de estos.
+          Para una calle o un lugar concreto, escribe y pulsa <kbd>Intro</kbd>.
           Arrastra el mapa para encuadrarlo y usa la rueda para acercar.</p>
         <div class="chips" id="lugares-ejemplo"></div>
         <button id="btn-mi-ubicacion" type="button" class="boton-suave">
@@ -241,6 +242,7 @@
         </div>
         <div id="seccion-notas" hidden>
           <h3>Notas</h3>
+          <p class="ayuda">Arrastra una nota sobre el mapa para moverla.</p>
           <div id="lista-notas"></div>
         </div>
       </div>

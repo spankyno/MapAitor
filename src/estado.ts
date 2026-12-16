@@ -79,6 +79,9 @@ export interface Estado {
     mostrarEscala: boolean;
     mostrarQr: boolean;
     tamanoId: string;
+    /** True solo si el usuario eligió el tamaño en el selector. Sirve para
+     *  migrar autoguardados antiguos que nacían en A4 vertical. */
+    tamanoConfirmado: boolean;
     anchoMm: number;
     altoMm: number;
     dpi: number;
@@ -114,6 +117,7 @@ export function estadoPorDefecto(): Estado {
       mostrarEscala: true,
       mostrarQr: false,
       tamanoId: 'a4-apaisado',
+      tamanoConfirmado: false,
       anchoMm: 297,
       altoMm: 210,
       dpi: 300,
@@ -174,7 +178,15 @@ export function sanearEstado(bruto: unknown): Estado {
   if (e.fotosMarco === 'ninguno' || e.fotosMarco === 'polaroid' || e.fotosMarco === 'circular') {
     base.fotosMarco = e.fotosMarco;
   }
-  if (Array.isArray(e.notas)) base.notas = e.notas.filter(esNotaValida).slice(0, 100);
+  if (Array.isArray(e.notas)) {
+    base.notas = e.notas.filter(esNotaValida).slice(0, 100)
+      .map((n) => ({
+        ...n,
+        id: esTexto(n.id) && n.id ? n.id : nuevoId('nota'),
+        tamano: esNumero(n.tamano) ? Math.min(60, Math.max(10, n.tamano)) : 22,
+        color: esTexto(n.color) && /^#[0-9a-fA-F]{6}$/.test(n.color) ? n.color : '#33302a',
+      }));
+  }
   if (e.salida && typeof e.salida === 'object') {
     const s = e.salida as Record<string, unknown>;
     const salida = { ...base.salida };
@@ -192,6 +204,9 @@ export function sanearEstado(bruto: unknown): Estado {
     if (esTexto(s.tamanoId)) {
       // Migración: el antiguo «a4-horizontal» es hoy «A4 apaisado».
       salida.tamanoId = s.tamanoId === 'a4-horizontal' ? 'a4-apaisado' : s.tamanoId;
+    }
+    if (typeof s.tamanoConfirmado === 'boolean') {
+      salida.tamanoConfirmado = s.tamanoConfirmado;
     }
     if (esNumero(s.anchoMm)) salida.anchoMm = Math.min(2000, Math.max(30, s.anchoMm));
     if (esNumero(s.altoMm)) salida.altoMm = Math.min(2000, Math.max(30, s.altoMm));
@@ -224,16 +239,60 @@ function esFotoValida(v: unknown): v is FotoPin {
 function esNotaValida(v: unknown): v is Nota {
   if (!v || typeof v !== 'object') return false;
   const n = v as Record<string, unknown>;
-  return esTexto(n.id) && esTexto(n.texto) && esNumero(n.lng) && esNumero(n.lat);
+  return esTexto(n.texto) && esNumero(n.lng) && esNumero(n.lat) &&
+    (n.id === undefined || esTexto(n.id));
 }
 
 // --- Enlace compartible -----------------------------------------------------
 // El enlace lleva el diseño del mapa, pero NO los archivos del usuario
 // (capas importadas ni fotos): serían demasiado grandes y son suyos.
 
+function redondear(valor: unknown, decimales: number): unknown {
+  return typeof valor === 'number'
+    ? Math.round(valor * 10 ** decimales) / 10 ** decimales
+    : valor;
+}
+
+/** Quita del objeto todo lo que coincide con el valor por defecto. */
+function soloDiferencias(valor: unknown, defecto: unknown): unknown {
+  if (Array.isArray(valor)) {
+    return JSON.stringify(valor) === JSON.stringify(defecto) ? undefined : valor;
+  }
+  if (valor && typeof valor === 'object') {
+    const salida: Record<string, unknown> = {};
+    const base = (defecto ?? {}) as Record<string, unknown>;
+    for (const [clave, v] of Object.entries(valor as Record<string, unknown>)) {
+      const diferencia = soloDiferencias(v, base[clave]);
+      if (diferencia !== undefined) salida[clave] = diferencia;
+    }
+    return Object.keys(salida).length > 0 ? salida : undefined;
+  }
+  return valor === defecto ? undefined : valor;
+}
+
 export function codificarParaUrl(estado: Estado): string {
   const { capas: _capas, fotos: _fotos, ...resto } = estado;
-  const json = JSON.stringify(resto);
+  // Enlace corto = QR menos denso y más fácil de escanear: solo viajan
+  // las diferencias frente al diseño por defecto, con coordenadas
+  // redondeadas y notas sin id (se regenera al abrir). Los enlaces
+  // antiguos, con el estado completo, siguen abriéndose igual porque
+  // decodificarDeUrl sanea y fusiona con los valores por defecto.
+  const compacto = {
+    ...resto,
+    centro: [redondear(resto.centro[0], 5), redondear(resto.centro[1], 5)],
+    zoom: redondear(resto.zoom, 2),
+    rotacion: redondear(resto.rotacion, 1),
+    aspereza: redondear(resto.aspereza, 2),
+    notas: resto.notas.map((n) => ({
+      texto: n.texto,
+      lng: redondear(n.lng, 5),
+      lat: redondear(n.lat, 5),
+      ...(n.tamano !== 22 ? { tamano: n.tamano } : {}),
+      ...(n.color !== '#33302a' ? { color: n.color } : {}),
+    })),
+  };
+  const { capas: _c, fotos: _f, ...defecto } = estadoPorDefecto();
+  const json = JSON.stringify(soloDiferencias(compacto, defecto) ?? {});
   const bytes = new TextEncoder().encode(json);
   let binario = '';
   bytes.forEach((b) => { binario += String.fromCharCode(b); });
@@ -287,7 +346,14 @@ export function recuperarAutoguardado(storage: Storage): Estado | null {
   try {
     const texto = storage.getItem(CLAVE_AUTOGUARDADO);
     if (!texto) return null;
-    return sanearEstado(JSON.parse(texto));
+    const bruto = JSON.parse(texto) as { salida?: Record<string, unknown> };
+    // La primera versión nacía en A4 vertical y lo autoguardaba sin que
+    // el usuario lo eligiera. Si no consta elección expresa en el
+    // selector, ese vertical antiguo se migra a A4 apaisado.
+    if (bruto?.salida?.tamanoId === 'a4-vertical' && bruto.salida.tamanoConfirmado !== true) {
+      bruto.salida.tamanoId = 'a4-apaisado';
+    }
+    return sanearEstado(bruto);
   } catch {
     return null;
   }

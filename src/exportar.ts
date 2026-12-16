@@ -255,9 +255,12 @@ async function dibujarCajetin(
     try {
       const enlace = enlaceCompartido(estado, window.location.href);
       const { default: QRCode } = await import('qrcode');
-      const qrUrl = await QRCode.toDataURL(enlace, { margin: 1, width: 320 });
+      const qrUrl = await QRCode.toDataURL(enlace, {
+        margin: 4, width: 720, errorCorrectionLevel: 'M',
+        color: { dark: '#000000', light: '#ffffff' },
+      });
       const qr = await cargarImagen(qrUrl);
-      const lado = alto * 0.78;
+      const lado = alto * 0.88;
       xDerecha -= lado;
       ctx.drawImage(qr, xDerecha, y + (alto - lado) / 2, lado, lado);
       xDerecha -= margen * 0.6;

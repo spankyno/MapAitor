@@ -9,8 +9,13 @@
   instancia pública de OpenFreeMap (https://openfreemap.org), con datos de
   OpenStreetMap. Atribución requerida: «© OpenMapTiles Data from
   OpenStreetMap». El proyecto OpenFreeMap es MIT.
-- **Photon** (komoot): buscador de lugares sobre datos OpenStreetMap,
-  instancia pública https://photon.komoot.io, uso razonable sin clave.
+- **Open-Meteo Geocoding API**: autocompletado de lugares
+  (https://geocoding-api.open-meteo.com), gratuito sin clave para uso no
+  comercial razonable. Datos de GeoNames, bajo CC BY 4.0.
+- **Nominatim** (OpenStreetMap Foundation): búsqueda exacta de calles y
+  lugares (https://nominatim.openstreetmap.org), solo bajo demanda del
+  usuario (Intro), con caché y máximo 1 petición/segundo, según su
+  política de uso. Datos © OpenStreetMap contributors, ODbL 1.0.
 
 ## Librerías de código abierto
 

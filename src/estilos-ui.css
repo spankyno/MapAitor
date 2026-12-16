@@ -184,7 +184,7 @@ kbd {
 /* Panel de compartir */
 #panel-compartir {
   position: absolute; top: calc(100% + 14px); right: 0; z-index: 60;
-  width: 380px; padding: 20px;
+  width: 440px; padding: 20px;
   background: var(--panel); border: 1px solid var(--borde);
   border-radius: var(--radio-l); box-shadow: var(--sombra-m);
   animation: aparecer 180ms ease;
@@ -206,12 +206,12 @@ kbd {
 .compartir-enlace input { flex: 1; min-width: 0; font-size: 13px; color: var(--texto-suave); }
 .compartir-cuerpo { display: flex; gap: 16px; margin-top: 16px; align-items: stretch; }
 .compartir-qr {
-  flex: none; width: 118px; padding: 10px;
+  flex: none; width: 224px; padding: 12px;
   background: #fff; border: 1px solid var(--borde); border-radius: var(--radio);
   display: flex; flex-direction: column; align-items: center; gap: 7px;
   font-size: 11.5px; color: var(--texto-suave); text-align: center;
 }
-.compartir-qr img { width: 96px; height: 96px; display: block; }
+.compartir-qr img { width: 200px; height: 200px; display: block; background: #fff; }
 .compartir-enviar { flex: 1; display: flex; flex-direction: column; gap: 8px; }
 .compartir-enviar a {
   display: inline-flex; align-items: center; gap: 9px;
@@ -235,7 +235,10 @@ kbd {
   padding: 26px 28px 12px; gap: 14px;
 }
 #poster {
-  flex: 1; min-height: 0;
+  /* Sin flex que lo estire: el tamaño lo fija ajustarPoster() con la
+     proporción exacta del papel elegido (A4 apaisado = horizontal).
+     Con flex:1 ocupaba todo el alto y se veía vertical. */
+  flex: none; margin: auto 0;
   display: flex; flex-direction: column;
   background: #fffdf8;
   border: 1px solid #d8cdb2;
@@ -290,7 +293,7 @@ kbd {
 }
 #cajetin-brujula .icono { width: 26px; height: 26px; }
 #cajetin-brujula small { font-size: 11px; font-weight: 700; letter-spacing: 0.08em; }
-#cajetin-qr { width: 58px; height: 58px; border-radius: 4px; }
+#cajetin-qr { width: 84px; height: 84px; border-radius: 4px; background: #fff; }
 
 /* Barra bajo el póster */
 #barra-mapa {
@@ -540,3 +543,11 @@ input[type="range"]::-moz-range-thumb {
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
 }
+
+/* Notas arrastrables y aviso del buscador */
+#mapa-zona.sobre-nota { cursor: grab; }
+#mapa-zona.arrastrando-nota { cursor: grabbing; }
+#buscar-resultados li.buscar-aviso {
+  cursor: default; color: var(--texto-suave); font-size: 13px; line-height: 1.45;
+}
+#buscar-resultados li.buscar-aviso:hover { background: transparent; }
