@@ -7,6 +7,9 @@ import { cajaNota, dibujarAdornos, puntoEnCaja } from './adornos';
 import { buscarExacto, buscarLugares } from './buscador';
 import type { ResultadoLugar } from './buscador';
 import { leerArchivoCapa, limitesCapa } from './capas';
+import {
+  deltaZoomRueda, desplazamientoPan, superaUmbralArrastre,
+} from './controles-mapa';
 import type { Estado, Paleta } from './estado';
 import {
   autoguardar, decodificarDeUrl, enlaceCompartido, estadoPorDefecto,
@@ -98,13 +101,16 @@ const mapa = new MapaLibre({
 });
 registrarPatrones(mapa);
 mapa.touchZoomRotate.disableRotation();
-// Pan explícito con ratón para encuadrar: arrastrar el mapa lo desplaza.
-// El lienzo de adornos tiene pointer-events: none y nunca lo intercepta;
-// solo se desactiva temporalmente mientras se arrastra una nota o si el
-// usuario bloquea el encuadre.
-mapa.dragPan.enable();
-mapa.scrollZoom.enable();
-mapa.doubleClickZoom.enable();
+// Pan y zoom con rueda PROPIOS sobre #mapa-zona (ver controles-mapa.ts):
+// en producción los handlers nativos de MapLibre no recibían el puntero
+// y no se podía desplazar el mapa ni hacer zoom con la rueda. Se
+// desactivan los nativos equivalentes para que nunca haya doble
+// desplazamiento ni doble zoom si en algún navegador sí recibieran
+// eventos. Doble clic y teclado se mantienen (también hay doble clic
+// propio sobre la zona, por si el nativo tampoco recibiera el puntero).
+mapa.dragPan.disable();
+mapa.scrollZoom.disable();
+mapa.doubleClickZoom.disable();
 mapa.keyboard.enable();
 
 const lienzoAdornos = $<HTMLCanvasElement>('adornos');
@@ -256,24 +262,147 @@ let notaArrastrada: (typeof estado.notas)[number] | null = null;
 let desplazamientoAgarre = { x: 0, y: 0 };
 const zonaMapa = $('mapa-zona');
 
+// Blindaje de capas por JS inline: aunque el CSS servido sea antiguo o
+// no coincida, ninguna capa superpuesta intercepta el puntero y la zona
+// muestra cursor de agarre. El CSS correcto se mantiene igualmente.
+for (const id of ['adornos', 'credito', 'colocando-nota']) {
+  $(id).style.pointerEvents = 'none';
+}
+zonaMapa.style.cursor = 'grab';
+zonaMapa.style.touchAction = 'none';
+
+function cursorZona(): void {
+  zonaMapa.style.cursor = bloqueado ? 'default' : 'grab';
+}
+
+// --- Pan propio y arrastre de notas -----------------------------------------
+// Un solo pointerdown decide: si hay nota bajo el cursor se mueve la
+// nota; si no, se desplaza el mapa siguiendo el cursor 1:1.
+
+let panCandidato: {
+  pointerId: number; inicioX: number; inicioY: number;
+  ultimoX: number; ultimoY: number; activo: boolean;
+} | null = null;
+
 zonaMapa.addEventListener('pointerdown', (evento) => {
   if (colocandoNota || bloqueado || evento.button !== 0) return;
   const rect = zonaMapa.getBoundingClientRect();
   const x = evento.clientX - rect.left;
   const y = evento.clientY - rect.top;
   const nota = notaEnPunto(x, y);
-  if (!nota) return; // sin nota bajo el ratón, el pan del mapa sigue libre
   evento.preventDefault();
-  evento.stopPropagation();
-  const centro = mapa.project([nota.lng, nota.lat]);
-  // Se conserva el punto exacto de agarre: la nota no salta al cursor.
-  desplazamientoAgarre = { x: x - centro.x, y: y - centro.y };
-  notaArrastrada = nota;
-  notaResaltadaId = nota.id;
-  mapa.dragPan.disable();
-  zonaMapa.classList.add('arrastrando-nota');
   zonaMapa.setPointerCapture?.(evento.pointerId);
+  if (nota) {
+    const centro = mapa.project([nota.lng, nota.lat]);
+    // Se conserva el punto exacto de agarre: la nota no salta al cursor.
+    desplazamientoAgarre = { x: x - centro.x, y: y - centro.y };
+    notaArrastrada = nota;
+    notaResaltadaId = nota.id;
+    zonaMapa.classList.add('arrastrando-nota');
+    zonaMapa.style.cursor = 'grabbing';
+    redibujarAdornos();
+    return;
+  }
+  panCandidato = {
+    pointerId: evento.pointerId,
+    inicioX: evento.clientX, inicioY: evento.clientY,
+    ultimoX: evento.clientX, ultimoY: evento.clientY,
+    activo: false,
+  };
+});
+
+zonaMapa.addEventListener('pointermove', (evento) => {
+  if (!panCandidato || evento.pointerId !== panCandidato.pointerId) return;
+  if (bloqueado || colocandoNota) return;
+  const dxTotal = evento.clientX - panCandidato.inicioX;
+  const dyTotal = evento.clientY - panCandidato.inicioY;
+  if (!panCandidato.activo) {
+    // Umbral pequeño: un clic no desplaza; al superarlo se aplica todo
+    // el recorrido desde el inicio para que no se sienta perezoso.
+    if (!superaUmbralArrastre(dxTotal, dyTotal)) return;
+    panCandidato.activo = true;
+    zonaMapa.classList.add('arrastrando-mapa');
+    zonaMapa.style.cursor = 'grabbing';
+    mapa.panBy(desplazamientoPan(dxTotal, dyTotal), { duration: 0 });
+  } else {
+    const dx = evento.clientX - panCandidato.ultimoX;
+    const dy = evento.clientY - panCandidato.ultimoY;
+    if (dx !== 0 || dy !== 0) {
+      mapa.panBy(desplazamientoPan(dx, dy), { duration: 0 });
+    }
+  }
+  panCandidato.ultimoX = evento.clientX;
+  panCandidato.ultimoY = evento.clientY;
+  evento.preventDefault();
+});
+
+function terminarPan(evento: PointerEvent): void {
+  if (!panCandidato || evento.pointerId !== panCandidato.pointerId) return;
+  const huboPan = panCandidato.activo;
+  panCandidato = null;
+  zonaMapa.classList.remove('arrastrando-mapa');
+  cursorZona();
+  if (huboPan) cambiado(); // autoguardado con el nuevo encuadre
+}
+zonaMapa.addEventListener('pointerup', terminarPan);
+zonaMapa.addEventListener('pointercancel', terminarPan);
+
+// --- Zoom con rueda propio, centrado en el cursor ----------------------------
+
+zonaMapa.addEventListener('wheel', (evento) => {
+  evento.preventDefault(); // ni zoom de página ni desplazamiento
+  if (bloqueado) return;
+  const delta = deltaZoomRueda(evento.deltaY, evento.deltaMode);
+  if (delta === 0) return;
+  const rect = zonaMapa.getBoundingClientRect();
+  const lngLat = mapa.unproject([
+    evento.clientX - rect.left,
+    evento.clientY - rect.top,
+  ]);
+  mapa.jumpTo({ zoom: mapa.getZoom() + delta, around: lngLat });
+}, { passive: false });
+
+// Doble clic propio para acercar sobre el punto pulsado (Mayús aleja),
+// sin depender de que el handler nativo reciba el puntero.
+zonaMapa.addEventListener('dblclick', (evento) => {
+  if (bloqueado || colocandoNota) return;
+  evento.preventDefault();
+  const rect = zonaMapa.getBoundingClientRect();
+  const lngLat = mapa.unproject([
+    evento.clientX - rect.left,
+    evento.clientY - rect.top,
+  ]);
+  mapa.easeTo({
+    zoom: mapa.getZoom() + (evento.shiftKey ? -1 : 1),
+    around: lngLat,
+    duration: 300,
+  });
+});
+
+// Colocar nota con clic sobre la zona, sin depender del clic interno de
+// MapLibre. Si el clic interno también llega, el primero en ejecutarse
+// pone colocandoNota a false y el otro no hace nada: una sola nota.
+zonaMapa.addEventListener('click', (evento) => {
+  if (!colocandoNota) return;
+  colocandoNota = false;
+  $('colocando-nota').hidden = true;
+  const rect = zonaMapa.getBoundingClientRect();
+  const lngLat = mapa.unproject([
+    evento.clientX - rect.left,
+    evento.clientY - rect.top,
+  ]);
+  estado.notas.push({
+    id: nuevoId('nota'),
+    texto: 'Mi nota',
+    lng: lngLat.lng,
+    lat: lngLat.lat,
+    tamano: 22,
+    color: '#33302a',
+  });
+  renderizarListas();
   redibujarAdornos();
+  cambiado();
+  mensaje('Nota colocada. Arrástrala para moverla y edita su texto en la pestaña Capas.', true);
 });
 
 window.addEventListener('pointermove', (evento) => {
@@ -310,7 +439,7 @@ function terminarArrastreNota(): void {
   if (!notaArrastrada) return;
   notaArrastrada = null;
   zonaMapa.classList.remove('arrastrando-nota');
-  if (!bloqueado) mapa.dragPan.enable();
+  cursorZona();
   redibujarAdornos();
   cambiado(); // autoguardado, enlace y exportación ya llevan la nueva posición
 }
@@ -547,13 +676,15 @@ $('btn-bloquear').addEventListener('click', (evento) => {
   boton.setAttribute('aria-pressed', String(bloqueado));
   $('texto-bloquear').textContent = bloqueado ? 'Desbloquear' : 'Bloquear';
   $('icono-bloquear').innerHTML = icono(bloqueado ? 'candado' : 'candadoAbierto');
+  // El pan y la rueda propios consultan `bloqueado` en cada evento;
+  // del teclado nativo se encarga MapLibre. Los handlers nativos de
+  // pan/rueda/doble clic quedan siempre desactivados (control propio).
   if (bloqueado) {
-    mapa.dragPan.disable(); mapa.scrollZoom.disable();
-    mapa.doubleClickZoom.disable(); mapa.keyboard.disable();
+    mapa.keyboard.disable();
   } else {
-    mapa.dragPan.enable(); mapa.scrollZoom.enable();
-    mapa.doubleClickZoom.enable(); mapa.keyboard.enable();
+    mapa.keyboard.enable();
   }
+  cursorZona();
 });
 $('btn-plano').addEventListener('click', (evento) => {
   modoPlano = !modoPlano;

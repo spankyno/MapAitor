@@ -39,7 +39,10 @@ principio: simplicidad de uso y de apariencia.
   Al pasar el ratón aparece su asa de agarre y se mueven arrastrándolas
   desde cualquier parte de su zona, sin que salten al cursor.
 - **Pan con ratón** para encuadrar la zona: arrastrar el mapa lo desplaza
-  y las capas, fotos y notas permanecen alineadas durante pan y zoom.
+  siguiendo el cursor y la rueda acerca/aleja sobre el punto señalado
+  (control propio sobre la zona del mapa, sin depender de los handlers
+  internos de MapLibre). Las capas, fotos y notas permanecen alineadas
+  durante pan y zoom.
   Al añadir una capa, el mapa se encuadra automáticamente a ella.
 - **Salida con cajetín o solo el mapa.** El cajetín incluye título,
   subtítulo o fecha, coordenadas, **leyenda automática** de capas y fotos,

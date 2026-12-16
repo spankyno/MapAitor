@@ -562,6 +562,8 @@ input[type="range"]::-moz-range-thumb {
 /* Notas arrastrables y aviso del buscador */
 #mapa-zona.sobre-nota { cursor: grab; }
 #mapa-zona.arrastrando-nota { cursor: grabbing; }
+#mapa-zona.arrastrando-mapa { cursor: grabbing; }
+#mapa-zona { touch-action: none; user-select: none; }
 #buscar-resultados li.buscar-aviso {
   cursor: default; color: var(--texto-suave); font-size: 13px; line-height: 1.45;
 }
