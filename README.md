@@ -186,8 +186,9 @@ actualiza la CSP en los dos sitios o el navegador lo bloqueará.
   los datos, no una marca de terceros.
 - Teselas vectoriales: [OpenFreeMap](https://openfreemap.org)
   (© OpenMapTiles, datos de OpenStreetMap), instancia pública gratuita
-  sin clave ni límites de vistas. Si OpenFreeMap deja de responder,
-  entra automáticamente [VersaTiles](https://versatiles.org/terms/)
+  sin clave ni límites de vistas. Si OpenFreeMap deja de responder
+  —también si ya está caído al abrir la aplicación—, entra
+  automáticamente [VersaTiles](https://versatiles.org/terms/)
   (esquema Shortbread, datos de OpenStreetMap, gratuito y sin clave)
   con un aviso discreto en la interfaz; en uso normal no se contacta
   con VersaTiles. Al recargar se vuelve a intentar primero con

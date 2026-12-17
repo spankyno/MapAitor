@@ -21,7 +21,8 @@ import { leerFoto } from './fotos';
 import { icono, pintarIconos } from './iconos';
 import type { NombreIcono } from './iconos';
 import {
-  DetectorFuente, PLAZO_SIN_TESELAS_MS, esErrorDeFuente,
+  DetectorFuente, PLAZO_SIN_TESELAS_MS, clasificarErrorFuente,
+  esCargaPositiva, esErrorDeFuente,
 } from './fuente-mapa';
 import {
   ID_FUENTE_BASE, aplicarDensidad, aplicarOcultos, construirEstiloMapa,
@@ -229,11 +230,14 @@ mapa.on('load', () => {
 });
 
 // --- Blindaje de la fuente de mapas -------------------------------------
-// Si OpenFreeMap deja de responder (errores repetidos de teselas o
-// ninguna tesela en un plazo razonable), entra VersaTiles con un
-// aviso discreto sobre el mapa, fuera del póster exportado. No se
-// vuelve atrás en la misma sesión; al recargar se reintenta primero
-// con OpenFreeMap. Si también falla la alternativa, se avisa claro.
+// Si OpenFreeMap deja de responder (errores repetidos de teselas, el
+// TileJSON inicial caído o ninguna carga positiva en un plazo
+// razonable), entra VersaTiles con un aviso discreto sobre el mapa,
+// fuera del póster exportado. No se vuelve atrás en la misma sesión;
+// al recargar se reintenta primero con OpenFreeMap. Si también falla
+// la alternativa, se avisa claro. La carga solo se da por buena con
+// evidencia positiva (TileJSON o tesela «loaded»): areTilesLoaded()
+// devuelve true sin teselas y enmascaraba la caída en frío.
 
 function mostrarAvisoFuente(texto: string): void {
   const aviso = $('aviso-fuente');
@@ -260,10 +264,6 @@ function actuarSegunFuente(accion: string): void {
 function programarComprobacionFuente(): void {
   window.clearTimeout(temporizadorFuente);
   temporizadorFuente = window.setTimeout(() => {
-    if (mapa.areTilesLoaded()) {
-      detectorFuente.registrarCarga();
-      return;
-    }
     actuarSegunFuente(detectorFuente.comprobarPlazo());
   }, PLAZO_SIN_TESELAS_MS);
 }
@@ -271,16 +271,13 @@ programarComprobacionFuente();
 
 mapa.on('error', (evento) => {
   if (!esErrorDeFuente(evento, ID_FUENTE_BASE, detectorFuente.proveedor)) return;
-  actuarSegunFuente(detectorFuente.registrarError(Date.now()));
+  const tipo = clasificarErrorFuente(evento, detectorFuente.proveedor, ID_FUENTE_BASE);
+  actuarSegunFuente(detectorFuente.registrarError(Date.now(), tipo));
 });
 mapa.on('sourcedata', (evento) => {
-  if (evento.sourceId === ID_FUENTE_BASE && evento.isSourceLoaded
-      && mapa.areTilesLoaded()) {
+  if (esCargaPositiva(evento, ID_FUENTE_BASE, detectorFuente.proveedor)) {
     detectorFuente.registrarCarga();
   }
-});
-mapa.on('idle', () => {
-  if (mapa.areTilesLoaded()) detectorFuente.registrarCarga();
 });
 mapa.on('click', (evento) => {
   if (!colocandoNota) return;

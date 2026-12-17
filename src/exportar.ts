@@ -7,7 +7,10 @@ import { dibujarAdornos } from './adornos';
 import type { Estado } from './estado';
 import { enlaceCompartido, formatearCoordenadas } from './estado';
 import { FUENTES_CSS, obtenerEstilo, paletaEfectiva } from './estilos';
-import { construirEstiloMapa, registrarPatrones } from './mapa';
+import { clasificarErrorFuente, esErrorDeFuente } from './fuente-mapa';
+import {
+  ID_FUENTE_BASE, construirEstiloMapa, registrarPatrones,
+} from './mapa';
 import type { ProveedorMapa } from './mapa';
 import { generarQrPngDataUrl } from './qr';
 
@@ -58,19 +61,50 @@ export interface ResultadoExportacion {
   reducido: boolean;
 }
 
-function esperarMapaListo(mapa: MapaLibre): Promise<void> {
+function esperarMapaListo(
+  mapa: MapaLibre,
+  proveedor: ProveedorMapa,
+): Promise<void> {
   return new Promise((resolver, rechazar) => {
     const limite = setTimeout(
       () => rechazar(new Error('El mapa ha tardado demasiado en cargar las teselas. Comprueba tu conexión y vuelve a intentarlo.')),
       45000,
     );
+    // Evidencia positiva de que hay mapa de verdad: al menos una
+    // tesela cargada. areTilesLoaded() a secas devuelve true sin
+    // teselas (TileJSON caído en frío) y exportaría un póster en
+    // blanco sin dar opción al reintento con la fuente alternativa.
+    let teselaCargada = false;
+    let metadatosRecibidos = false;
+    let terminado = false;
     const comprobar = () => {
-      if (mapa.loaded() && mapa.areTilesLoaded()) {
+      if (terminado) return;
+      if (teselaCargada && mapa.loaded() && mapa.areTilesLoaded()) {
+        terminado = true;
         clearTimeout(limite);
         // Un fotograma más para que el lienzo quede pintado del todo.
         requestAnimationFrame(() => requestAnimationFrame(() => resolver()));
       }
     };
+    mapa.on('sourcedata', (evento) => {
+      if (evento.sourceId !== ID_FUENTE_BASE) return;
+      if (evento.sourceDataType === 'metadata') metadatosRecibidos = true;
+      if (evento.tile?.state === 'loaded') {
+        teselaCargada = true;
+        comprobar();
+      }
+    });
+    mapa.on('error', (evento) => {
+      if (terminado || teselaCargada || metadatosRecibidos) return;
+      if (!esErrorDeFuente(evento, ID_FUENTE_BASE, proveedor)) return;
+      // Sin TileJSON ni teselas no va a llegar nada: se rechaza ya
+      // para reintentar con la alternativa.
+      if (clasificarErrorFuente(evento, proveedor, ID_FUENTE_BASE) === 'metadatos') {
+        terminado = true;
+        clearTimeout(limite);
+        rechazar(new Error('La fuente de mapas no responde.'));
+      }
+    });
     mapa.on('idle', comprobar);
     mapa.on('load', comprobar);
     comprobar();
@@ -146,7 +180,7 @@ async function exportarConProveedor(
   registrarPatrones(mapa);
 
   try {
-    await esperarMapaListo(mapa);
+    await esperarMapaListo(mapa, proveedor);
 
     const lienzo = document.createElement('canvas');
     lienzo.width = ancho;

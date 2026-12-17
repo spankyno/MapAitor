@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
-  DetectorFuente, ERRORES_PARA_ALTERNATIVA, esErrorDeFuente,
+  DetectorFuente, ERRORES_PARA_ALTERNATIVA, clasificarErrorFuente,
+  esCargaPositiva, esErrorDeFuente,
 } from '../src/fuente-mapa';
 import { ESTILOS, obtenerEstilo, paletaEfectiva } from '../src/estilos';
 import {
@@ -59,6 +60,113 @@ describe('detector de fuente alternativa', () => {
     }
     expect(accion).toBe('ninguna');
     expect(d.proveedor).toBe('versatiles');
+  });
+
+  it('arranque en frío: sin carga positiva, el plazo escala aunque apenas haya errores', () => {
+    // Fuente caída antes de abrir: TileJSON y glifos fallan (2
+    // errores, bajo el umbral) y nunca se piden teselas. Al vencer
+    // el plazo tiene que entrar la alternativa igualmente.
+    const d = new DetectorFuente();
+    expect(d.registrarError(1_000, 'glifos')).toBe('ninguna');
+    expect(d.registrarError(1_100, 'tesela')).toBe('ninguna');
+    expect(d.haCargado).toBe(false);
+    expect(d.comprobarPlazo()).toBe('activar-alternativa');
+    expect(d.proveedor).toBe('versatiles');
+  });
+
+  it('error de TileJSON sin carga previa escala al momento', () => {
+    const d = new DetectorFuente();
+    expect(d.registrarError(1_000, 'metadatos')).toBe('activar-alternativa');
+    expect(d.proveedor).toBe('versatiles');
+  });
+
+  it('con carga positiva, un error de metadatos o glifos aislado no cambia la fuente', () => {
+    const d = new DetectorFuente();
+    d.registrarCarga();
+    expect(d.registrarError(1_000, 'metadatos')).toBe('ninguna');
+    expect(d.registrarError(1_100, 'glifos')).toBe('ninguna');
+    expect(d.comprobarPlazo()).toBe('ninguna');
+    expect(d.proveedor).toBe('openfreemap');
+  });
+
+  it('si la alternativa también cae en frío, avisa una sola vez', () => {
+    const d = new DetectorFuente();
+    expect(d.registrarError(1_000, 'metadatos')).toBe('activar-alternativa');
+    // VersaTiles tampoco responde: sin carga positiva al plazo.
+    expect(d.haCargado).toBe(false);
+    expect(d.comprobarPlazo()).toBe('avisar-sin-mapa');
+    expect(d.comprobarPlazo()).toBe('ninguna');
+    expect(d.proveedor).toBe('versatiles');
+  });
+
+  it('clasifica metadatos, glifos y teselas por la URL del error', () => {
+    const err = (url: string) => ({
+      error: { message: `AJAXError: Failed to fetch (0): ${url}` },
+    });
+    expect(clasificarErrorFuente(
+      err('https://tiles.openfreemap.org/planet'), 'openfreemap',
+    )).toBe('metadatos');
+    expect(clasificarErrorFuente(
+      err('https://tiles.openfreemap.org/planet/12/2048/1512.pbf'),
+      'openfreemap',
+    )).toBe('tesela');
+    expect(clasificarErrorFuente(
+      err('https://tiles.openfreemap.org/fonts/Noto%20Sans%20Regular/0-255.pbf'),
+      'openfreemap',
+    )).toBe('glifos');
+    expect(clasificarErrorFuente(
+      err('https://tiles.versatiles.org/assets/glyphs/noto_sans_regular/0-255.pbf'),
+      'versatiles',
+    )).toBe('glifos');
+    expect(clasificarErrorFuente(
+      err('https://tiles.versatiles.org/tiles/osm-vector/12/2048/1512'),
+      'versatiles',
+    )).toBe('tesela');
+    // Conexión rechazada: el error no trae URL. En OpenFreeMap un
+    // error de la fuente sin carga previa solo puede ser el
+    // TileJSON; en VersaTiles sería una tesela.
+    const sinUrl = {
+      sourceId: ID_FUENTE_BASE,
+      error: { message: 'TypeError: Failed to fetch' },
+    };
+    expect(clasificarErrorFuente(
+      sinUrl, 'openfreemap', ID_FUENTE_BASE,
+    )).toBe('metadatos');
+    expect(clasificarErrorFuente(
+      sinUrl, 'versatiles', ID_FUENTE_BASE,
+    )).toBe('tesela');
+  });
+
+  it('solo la evidencia positiva cuenta como carga', () => {
+    const base = { sourceId: ID_FUENTE_BASE };
+    // Tesela cargada: vale en ambas fuentes.
+    expect(esCargaPositiva(
+      { ...base, tile: { state: 'loaded' } }, ID_FUENTE_BASE, 'openfreemap',
+    )).toBe(true);
+    expect(esCargaPositiva(
+      { ...base, tile: { state: 'loaded' } }, ID_FUENTE_BASE, 'versatiles',
+    )).toBe(true);
+    // Tesela en error o sin tesela: no prueba nada (areTilesLoaded
+    // daría true por vacuidad en este caso).
+    expect(esCargaPositiva(
+      { ...base, tile: { state: 'errored' } }, ID_FUENTE_BASE, 'openfreemap',
+    )).toBe(false);
+    expect(esCargaPositiva(
+      { ...base, sourceDataType: 'idle' }, ID_FUENTE_BASE, 'openfreemap',
+    )).toBe(false);
+    // TileJSON recibido: prueba en OpenFreeMap (va por red), no en
+    // VersaTiles (plantilla directa, sin petición de metadatos).
+    expect(esCargaPositiva(
+      { ...base, sourceDataType: 'metadata' }, ID_FUENTE_BASE, 'openfreemap',
+    )).toBe(true);
+    expect(esCargaPositiva(
+      { ...base, sourceDataType: 'metadata' }, ID_FUENTE_BASE, 'versatiles',
+    )).toBe(false);
+    // Otra fuente no cuenta.
+    expect(esCargaPositiva(
+      { sourceId: 'otra', tile: { state: 'loaded' } },
+      ID_FUENTE_BASE, 'openfreemap',
+    )).toBe(false);
   });
 
   it('reconoce errores de la fuente activa y no otros', () => {
