@@ -9,6 +9,12 @@
   instancia pública de OpenFreeMap (https://openfreemap.org), con datos de
   OpenStreetMap. Atribución requerida: «© OpenMapTiles Data from
   OpenStreetMap». El proyecto OpenFreeMap es MIT.
+- **VersaTiles**: fuente alternativa de emergencia, solo si OpenFreeMap
+  no responde. Teselas vectoriales Shortbread de
+  https://tiles.versatiles.org, gratuitas y sin clave según sus términos
+  de uso (https://versatiles.org/terms/), con datos de OpenStreetMap y
+  atribución «© OpenStreetMap contributors». El esquema Shortbread es
+  CC0 y no exige atribución adicional.
 - **Open-Meteo Geocoding API**: autocompletado de lugares
   (https://geocoding-api.open-meteo.com), gratuito sin clave para uso no
   comercial razonable. Datos de GeoNames, bajo CC BY 4.0.

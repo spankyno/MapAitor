@@ -8,6 +8,7 @@ import type { Estado } from './estado';
 import { enlaceCompartido, formatearCoordenadas } from './estado';
 import { FUENTES_CSS, obtenerEstilo, paletaEfectiva } from './estilos';
 import { construirEstiloMapa, registrarPatrones } from './mapa';
+import type { ProveedorMapa } from './mapa';
 import { generarQrPngDataUrl } from './qr';
 
 export interface TamanoPreset {
@@ -85,7 +86,28 @@ function cargarImagen(src: string): Promise<HTMLImageElement> {
   });
 }
 
-export async function exportarMapa(estado: Estado): Promise<ResultadoExportacion> {
+export async function exportarMapa(
+  estado: Estado,
+  proveedor: ProveedorMapa = 'openfreemap',
+  alUsarAlternativa?: () => void,
+): Promise<ResultadoExportacion> {
+  try {
+    return await exportarConProveedor(estado, proveedor);
+  } catch (error) {
+    // La exportación usa la misma fuente que la vista previa; si la
+    // principal deja de responder justo al exportar, se reintenta una
+    // vez con la alternativa en vez de dejar al usuario sin póster.
+    if (proveedor !== 'openfreemap') throw error;
+    const resultado = await exportarConProveedor(estado, 'versatiles');
+    alUsarAlternativa?.();
+    return resultado;
+  }
+}
+
+async function exportarConProveedor(
+  estado: Estado,
+  proveedor: ProveedorMapa,
+): Promise<ResultadoExportacion> {
   const estilo = obtenerEstilo(estado.estiloId);
   const paleta = paletaEfectiva(estilo, estado.paletaPersonalizada);
   let { ancho, alto } = pixelesSalida(estado);
@@ -111,7 +133,7 @@ export async function exportarMapa(estado: Estado): Promise<ResultadoExportacion
   document.body.appendChild(contenedor);
   const mapa = new MapaLibre({
     container: contenedor,
-    style: construirEstiloMapa(estilo, paleta, estado.ocultar, estado.densidad),
+    style: construirEstiloMapa(estilo, paleta, estado.ocultar, estado.densidad, proveedor),
     center: estado.centro,
     zoom: estado.zoom,
     bearing: estado.rotacion,

@@ -271,6 +271,15 @@ kbd {
   padding: 2px 8px; border-radius: 999px;
   pointer-events: none;
 }
+#aviso-fuente {
+  position: absolute; left: 10px; top: 10px; z-index: 6;
+  max-width: min(340px, 80%);
+  background: rgba(255, 253, 248, 0.92); color: #5a4632;
+  border: 1px solid rgba(74, 58, 28, 0.25);
+  padding: 6px 11px; border-radius: 999px;
+  font-size: 12px; line-height: 1.35; pointer-events: none;
+}
+#aviso-fuente[hidden] { display: none; }
 #colocando-nota {
   position: absolute; top: 14px; left: 50%; transform: translateX(-50%);
   z-index: 6; background: var(--texto); color: #fff;

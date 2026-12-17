@@ -80,6 +80,10 @@
     <ul>
       <li><strong>OpenFreeMap</strong> (teselas vectoriales con datos de
       OpenStreetMap): recibe las zonas del mapa que visualizas para servir las teselas.</li>
+      <li><strong>VersaTiles</strong> (teselas vectoriales alternativas con
+      datos de OpenStreetMap): solo se contacta si OpenFreeMap no responde;
+      en uso normal no recibe nada. En ese caso recibe las zonas del mapa
+      que visualizas, igual que OpenFreeMap.</li>
       <li><strong>Open-Meteo</strong> (autocompletado de ciudades y pueblos):
       recibe el texto que escribes en el buscador.</li>
       <li><strong>Nominatim</strong> (OpenStreetMap Foundation): solo cuando pulsas
@@ -115,7 +119,8 @@
     <p>Los datos de analítica se almacenan y procesan en la infraestructura de
     <strong>Cloudflare, Inc.</strong> (Workers y base de datos D1), que actúa como
     encargado del tratamiento. Cloudflare Pages aloja la aplicación. Las consultas
-    de mapa y búsqueda llegan a OpenFreeMap, Open-Meteo y Nominatim según lo
+    de mapa y búsqueda llegan a OpenFreeMap (o a VersaTiles solo si
+    OpenFreeMap no responde), Open-Meteo y Nominatim según lo
     descrito en el apartado 3.</p>
     <p>Cloudflare cuenta con las garantías adecuadas conforme al RGPD (incluidas
     Cláusulas Contractuales Tipo y medidas de seguridad técnicas y organizativas).</p>

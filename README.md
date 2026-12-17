@@ -117,7 +117,7 @@ git push -u origin main
    - **Build output directory:** `dist`
    - **Root directory:** `/` (la raíz del repo)
 3. **Sin variables de entorno.** No hace falta ninguna: las teselas de
-   OpenFreeMap y los buscadores son gratuitos y sin clave.
+   OpenFreeMap, VersaTiles y los buscadores son gratuitos y sin clave.
 4. Deploy. Cada `git push` a `main` redespliega automáticamente.
 
 Las cabeceras de seguridad van en `public/_headers` y Cloudflare Pages
@@ -186,7 +186,12 @@ actualiza la CSP en los dos sitios o el navegador lo bloqueará.
   los datos, no una marca de terceros.
 - Teselas vectoriales: [OpenFreeMap](https://openfreemap.org)
   (© OpenMapTiles, datos de OpenStreetMap), instancia pública gratuita
-  sin clave ni límites de vistas.
+  sin clave ni límites de vistas. Si OpenFreeMap deja de responder,
+  entra automáticamente [VersaTiles](https://versatiles.org/terms/)
+  (esquema Shortbread, datos de OpenStreetMap, gratuito y sin clave)
+  con un aviso discreto en la interfaz; en uso normal no se contacta
+  con VersaTiles. Al recargar se vuelve a intentar primero con
+  OpenFreeMap.
 - Buscador de lugares: autocompletado con la
   [API de geocodificación de Open-Meteo](https://open-meteo.com/en/docs/geocoding-api)
   (datos GeoNames, CC BY 4.0) y búsqueda exacta con

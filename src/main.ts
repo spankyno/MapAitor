@@ -21,8 +21,11 @@ import { leerFoto } from './fotos';
 import { icono, pintarIconos } from './iconos';
 import type { NombreIcono } from './iconos';
 import {
-  aplicarDensidad, aplicarOcultos, construirEstiloMapa, construirEstiloPlano,
-  registrarPatrones,
+  DetectorFuente, PLAZO_SIN_TESELAS_MS, esErrorDeFuente,
+} from './fuente-mapa';
+import {
+  ID_FUENTE_BASE, aplicarDensidad, aplicarOcultos, construirEstiloMapa,
+  construirEstiloPlano, registrarPatrones,
 } from './mapa';
 import { generarQrSvgDataUrl } from './qr';
 
@@ -46,6 +49,11 @@ if (codigoUrl) {
 }
 
 let modoPlano = false;
+// Fuente de teselas activa: OpenFreeMap, y solo si deja de responder
+// entra VersaTiles (ver fuente-mapa.ts). La exportación y las
+// miniaturas usan siempre esta misma fuente.
+const detectorFuente = new DetectorFuente();
+let temporizadorFuente: number | undefined;
 let bloqueado = false;
 let colocandoNota = false;
 let temporizadorGuardado: number | undefined;
@@ -92,6 +100,7 @@ const mapa = new MapaLibre({
     paletaEfectiva(obtenerEstilo(estado.estiloId), estado.paletaPersonalizada),
     estado.ocultar,
     estado.densidad,
+    detectorFuente.proveedor,
   ),
   center: estado.centro,
   zoom: estado.zoom,
@@ -160,9 +169,9 @@ function programarRedibujo(): void {
 
 let estiloPendiente = false;
 
-function aplicarEstiloActual(): void {
+function aplicarEstiloActual(forzar = false): void {
   const estilo = obtenerEstilo(estado.estiloId);
-  if (!mapa.isStyleLoaded()) {
+  if (!forzar && !mapa.isStyleLoaded()) {
     // Aplicar cambios con el estilo a medio cargar provoca el aviso
     // «Unable to perform style diff» de MapLibre: se espera a que cargue
     // y se aplica entonces el estado más reciente, una sola vez.
@@ -176,12 +185,13 @@ function aplicarEstiloActual(): void {
   } else {
     mapa.setStyle(
       modoPlano
-        ? construirEstiloPlano()
+        ? construirEstiloPlano(detectorFuente.proveedor)
         : construirEstiloMapa(
             estilo,
             paletaEfectiva(estilo, estado.paletaPersonalizada),
             estado.ocultar,
             estado.densidad,
+            detectorFuente.proveedor,
           ),
       { diff: false },
     );
@@ -216,6 +226,61 @@ mapa.on('pitch', programarRedibujo);
 mapa.on('load', () => {
   redibujarAdornos();
   programarMiniaturas();
+});
+
+// --- Blindaje de la fuente de mapas -------------------------------------
+// Si OpenFreeMap deja de responder (errores repetidos de teselas o
+// ninguna tesela en un plazo razonable), entra VersaTiles con un
+// aviso discreto sobre el mapa, fuera del póster exportado. No se
+// vuelve atrás en la misma sesión; al recargar se reintenta primero
+// con OpenFreeMap. Si también falla la alternativa, se avisa claro.
+
+function mostrarAvisoFuente(texto: string): void {
+  const aviso = $('aviso-fuente');
+  aviso.textContent = texto;
+  aviso.hidden = false;
+}
+
+function actuarSegunFuente(accion: string): void {
+  if (accion === 'activar-alternativa') {
+    mostrarAvisoFuente(
+      'OpenFreeMap no responde; usando fuente de mapas alternativa.',
+    );
+    // Forzar: el estilo anterior puede no llegar a cargar nunca.
+    aplicarEstiloActual(true);
+    programarComprobacionFuente();
+    programarMiniaturas();
+  } else if (accion === 'avisar-sin-mapa') {
+    mostrarAvisoFuente(
+      'No se ha podido cargar el mapa base. Comprueba tu conexión y recarga la página para reintentarlo.',
+    );
+  }
+}
+
+function programarComprobacionFuente(): void {
+  window.clearTimeout(temporizadorFuente);
+  temporizadorFuente = window.setTimeout(() => {
+    if (mapa.areTilesLoaded()) {
+      detectorFuente.registrarCarga();
+      return;
+    }
+    actuarSegunFuente(detectorFuente.comprobarPlazo());
+  }, PLAZO_SIN_TESELAS_MS);
+}
+programarComprobacionFuente();
+
+mapa.on('error', (evento) => {
+  if (!esErrorDeFuente(evento, ID_FUENTE_BASE, detectorFuente.proveedor)) return;
+  actuarSegunFuente(detectorFuente.registrarError(Date.now()));
+});
+mapa.on('sourcedata', (evento) => {
+  if (evento.sourceId === ID_FUENTE_BASE && evento.isSourceLoaded
+      && mapa.areTilesLoaded()) {
+    detectorFuente.registrarCarga();
+  }
+});
+mapa.on('idle', () => {
+  if (mapa.areTilesLoaded()) detectorFuente.registrarCarga();
 });
 mapa.on('click', (evento) => {
   if (!colocandoNota) return;
@@ -1255,7 +1320,11 @@ $('btn-descargar').addEventListener('click', async (evento) => {
   const contenidoOriginal = boton.innerHTML;
   boton.innerHTML = '<span class="girando"></span><span>Generando tu mapa…</span>';
   try {
-    const resultado = await exportarMapa(estado);
+    const resultado = await exportarMapa(estado, detectorFuente.proveedor, () => {
+      // OpenFreeMap falló durante la exportación y se usó la
+      // alternativa: la vista previa pasa también a ella.
+      actuarSegunFuente(detectorFuente.forzarAlternativa());
+    });
     const nombreBase = (estado.salida.titulo.trim() || estado.lugar || 'mapaitor')
       .toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
       .replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'mapaitor';

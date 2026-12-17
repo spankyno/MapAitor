@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
   <meta charset="utf-8" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' blob: https://aitors-hub-dashboard.asanchezgu.workers.dev; worker-src 'self' blob:; child-src blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://tiles.openfreemap.org https://aitors-hub-dashboard.asanchezgu.workers.dev; connect-src 'self' https://tiles.openfreemap.org https://geocoding-api.open-meteo.com https://nominatim.openstreetmap.org https://aitors-hub-dashboard.asanchezgu.workers.dev; font-src 'self' data: https://tiles.openfreemap.org; object-src 'none'; base-uri 'self'; form-action 'self'" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' blob: https://aitors-hub-dashboard.asanchezgu.workers.dev; worker-src 'self' blob:; child-src blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://tiles.openfreemap.org https://tiles.versatiles.org https://aitors-hub-dashboard.asanchezgu.workers.dev; connect-src 'self' https://tiles.openfreemap.org https://tiles.versatiles.org https://geocoding-api.open-meteo.com https://nominatim.openstreetmap.org https://aitors-hub-dashboard.asanchezgu.workers.dev; font-src 'self' data: https://tiles.openfreemap.org https://tiles.versatiles.org; object-src 'none'; base-uri 'self'; form-action 'self'" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>MapAitor — Mapas póster dibujados a mano</title>
   <meta name="description" content="Convierte cualquier lugar en un mapa póster con estética dibujada a mano. Añade tus rutas GPX y fotos georreferenciadas, elige entre 28 estilos y descárgalo listo para imprimir en A4 apaisado. Gratis, en español y sin registro." />
@@ -134,6 +134,7 @@
           <div id="mapa"></div>
           <canvas id="adornos"></canvas>
           <div id="credito">© OpenStreetMap contributors</div>
+          <div id="aviso-fuente" role="status" hidden></div>
           <div id="colocando-nota" hidden>Haz clic en el mapa para colocar la nota · Esc para cancelar</div>
         </div>
         <div id="cajetin-previa">

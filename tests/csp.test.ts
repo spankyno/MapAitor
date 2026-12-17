@@ -63,6 +63,17 @@ describe('CSP coherente con el código', () => {
     expect(hostsDeConnectSrc(cspDeMeta())).toEqual(hostsDeConnectSrc(cspDeCabecera()));
   });
 
+  it('img-src y font-src permiten los dos proveedores de teselas', () => {
+    for (const csp of [cspDeCabecera(), cspDeMeta()]) {
+      for (const nombre of ['img-src', 'font-src']) {
+        const directiva = csp.split(';').map((d) => d.trim())
+          .find((d) => d.startsWith(nombre))!;
+        expect(directiva).toContain('https://tiles.openfreemap.org');
+        expect(directiva).toContain('https://tiles.versatiles.org');
+      }
+    }
+  });
+
   it('photon.komoot.io ya no aparece en ninguna CSP', () => {
     expect(cspDeCabecera()).not.toContain('photon');
     expect(cspDeMeta()).not.toContain('photon');

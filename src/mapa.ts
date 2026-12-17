@@ -1,6 +1,10 @@
 // Construcción del estilo vectorial de MapLibre a partir de una
-// definición de estilo de MapAitor. Teselas gratuitas de OpenFreeMap
-// (datos OpenStreetMap, esquema OpenMapTiles), sin clave.
+// definición de estilo de MapAitor. Fuente principal: OpenFreeMap
+// (datos OpenStreetMap, esquema OpenMapTiles), gratuita y sin clave.
+// Fuente alternativa de emergencia: VersaTiles (datos OpenStreetMap,
+// esquema Shortbread), también gratuita y sin clave; solo entra si
+// OpenFreeMap no responde (ver fuente-mapa.ts). Los 28 estilos son los
+// mismos: cambia el mapeo de capas/clases, no la paleta ni los patrones.
 
 import type { Map as MapaLibre, StyleSpecification } from 'maplibre-gl';
 import type { DensidadEtiquetas, Estado, Paleta } from './estado';
@@ -9,7 +13,14 @@ import { generarPatron, idPatron, parsearIdPatron } from './patrones';
 
 export const URL_TESELAS = 'https://tiles.openfreemap.org/planet';
 export const URL_GLIFOS = 'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf';
-const FUENTE = 'openfreemap';
+export const URL_TESELAS_ALTERNATIVA =
+  'https://tiles.versatiles.org/tiles/osm-vector/{z}/{x}/{y}';
+export const URL_GLIFOS_ALTERNATIVA =
+  'https://tiles.versatiles.org/assets/glyphs/{fontstack}/{range}.pbf';
+const FUENTE = 'base';
+export const ID_FUENTE_BASE = FUENTE;
+
+export type ProveedorMapa = 'openfreemap' | 'versatiles';
 
 export const GRUPOS_OCULTABLES = {
   edificios: ['edificios', 'edificios-borde'],
@@ -37,7 +48,23 @@ export function construirEstiloMapa(
   paleta: Paleta,
   ocultar: Estado['ocultar'],
   densidad: DensidadEtiquetas,
+  proveedor: ProveedorMapa = 'openfreemap',
 ): StyleSpecification {
+  const vt = proveedor === 'versatiles';
+  // Nombre de capa y campo de clase según el esquema de cada fuente.
+  const capa = (openMapTiles: string, shortbread: string) =>
+    vt ? shortbread : openMapTiles;
+  const campoClase = vt ? 'kind' : 'class';
+  const enClases = (openMapTiles: string[], shortbread: string[]) => [
+    'in', ['get', campoClase], ['literal', vt ? shortbread : openMapTiles],
+  ];
+  const esClase = (openMapTiles: string, shortbread: string) => [
+    '==', ['get', campoClase], vt ? shortbread : openMapTiles,
+  ];
+  const fuenteRegular = vt ? 'noto_sans_regular' : 'Noto Sans Regular';
+  const fuenteNegrita = vt ? 'noto_sans_bold' : 'Noto Sans Bold';
+  // VersaTiles no publica una itálica Noto Sans: se degrada a regular.
+  const fuenteItalica = vt ? 'noto_sans_regular' : 'Noto Sans Italic';
   const p = paleta;
   const halo = p.fondo;
   const zoomBarrio = densidad === 'pocas' ? 15 : densidad === 'muchas' ? 12 : 13.5;
@@ -46,8 +73,8 @@ export function construirEstiloMapa(
   const visible = (oculto: boolean) => (oculto ? 'none' : 'visible') as 'none' | 'visible';
 
   const etiquetaBase = {
-    'text-field': ['coalesce', ['get', 'name:es'], ['get', 'name']],
-    'text-font': ['Noto Sans Regular'],
+    'text-field': ['coalesce', ['get', vt ? 'name_es' : 'name:es'], ['get', 'name']],
+    'text-font': [fuenteRegular],
     'text-max-width': 9,
   } as const;
   const pinturaEtiqueta = {
@@ -58,57 +85,71 @@ export function construirEstiloMapa(
 
   return {
     version: 8,
-    glyphs: URL_GLIFOS,
+    glyphs: vt ? URL_GLIFOS_ALTERNATIVA : URL_GLIFOS,
     sources: {
-      [FUENTE]: { type: 'vector', url: URL_TESELAS },
+      [FUENTE]: vt
+        ? {
+            type: 'vector',
+            tiles: [URL_TESELAS_ALTERNATIVA],
+            minzoom: 0,
+            maxzoom: 14,
+            attribution: '© OpenStreetMap contributors',
+          }
+        : { type: 'vector', url: URL_TESELAS },
     },
     layers: [
       { id: 'fondo', type: 'background', paint: { 'background-color': p.fondo } },
       {
-        id: 'suelo', type: 'fill', source: FUENTE, 'source-layer': 'landuse',
-        filter: ['in', ['get', 'class'], ['literal', ['residential', 'commercial', 'industrial', 'retail']]],
+        id: 'suelo', type: 'fill', source: FUENTE, 'source-layer': capa('landuse', 'land'),
+        filter: enClases(['residential', 'commercial', 'industrial', 'retail'], ['residential', 'commercial', 'retail', 'industrial', 'garages']),
         paint: { 'fill-color': p.edificio, 'fill-opacity': 0.35 },
       },
       {
-        id: 'bosque', type: 'fill', source: FUENTE, 'source-layer': 'landcover',
-        filter: ['==', ['get', 'class'], 'wood'],
+        id: 'bosque', type: 'fill', source: FUENTE, 'source-layer': capa('landcover', 'land'),
+        filter: esClase('wood', 'forest'),
         paint: relleno(p.bosque, estilo.patrones.parque, 0.85),
       },
       {
-        id: 'verde', type: 'fill', source: FUENTE, 'source-layer': 'landcover',
-        filter: ['in', ['get', 'class'], ['literal', ['grass', 'farmland', 'wetland', 'sand']]],
+        id: 'verde', type: 'fill', source: FUENTE, 'source-layer': capa('landcover', 'land'),
+        filter: enClases(['grass', 'farmland', 'wetland', 'sand'], ['grass', 'grassland', 'meadow', 'wet_meadow', 'farmland', 'farmyard', 'orchard', 'vineyard', 'allotments', 'garden', 'beach', 'sand', 'bog', 'marsh', 'swamp', 'heath', 'scrub']),
         paint: relleno(p.parque, estilo.patrones.parque, 0.7),
       },
       {
-        id: 'parque', type: 'fill', source: FUENTE, 'source-layer': 'park',
+        id: 'parque', type: 'fill', source: FUENTE, 'source-layer': capa('park', 'land'),
+        ...(vt ? { filter: enClases([], ['park', 'village_green', 'recreation_ground', 'playground', 'golf_course', 'cemetery', 'grave_yard']) } : {}),
         paint: relleno(p.parque, estilo.patrones.parque, 0.9),
       },
+      ...(vt ? [{
+        id: 'oceano', type: 'fill', source: FUENTE, 'source-layer': 'ocean',
+        paint: relleno(p.agua, estilo.patrones.agua),
+      }] : []),
       {
-        id: 'agua', type: 'fill', source: FUENTE, 'source-layer': 'water',
+        id: 'agua', type: 'fill', source: FUENTE, 'source-layer': capa('water', 'water_polygons'),
+        ...(vt ? { filter: enClases([], ['water', 'river', 'reservoir', 'basin', 'dock', 'glacier']) } : {}),
         paint: relleno(p.agua, estilo.patrones.agua),
       },
       {
-        id: 'rios', type: 'line', source: FUENTE, 'source-layer': 'waterway',
+        id: 'rios', type: 'line', source: FUENTE, 'source-layer': capa('waterway', 'water_lines'),
         paint: {
           'line-color': p.agua,
           'line-width': ['interpolate', ['linear'], ['zoom'], 10, 0.6, 16, 3],
         },
       },
       {
-        id: 'edificios', type: 'fill', source: FUENTE, 'source-layer': 'building',
+        id: 'edificios', type: 'fill', source: FUENTE, 'source-layer': capa('building', 'buildings'),
         minzoom: 13,
         layout: { visibility: visible(ocultar.edificios) },
         paint: relleno(p.edificio, estilo.patrones.edificio),
       },
       {
-        id: 'edificios-borde', type: 'line', source: FUENTE, 'source-layer': 'building',
+        id: 'edificios-borde', type: 'line', source: FUENTE, 'source-layer': capa('building', 'buildings'),
         minzoom: 14,
         layout: { visibility: visible(ocultar.edificios) },
         paint: { 'line-color': p.etiqueta, 'line-opacity': 0.35, 'line-width': 0.6 },
       },
       {
-        id: 'senderos', type: 'line', source: FUENTE, 'source-layer': 'transportation',
-        filter: ['in', ['get', 'class'], ['literal', ['path', 'track', 'footway', 'cycleway', 'steps']]],
+        id: 'senderos', type: 'line', source: FUENTE, 'source-layer': capa('transportation', 'streets'),
+        filter: enClases(['path', 'track', 'footway', 'cycleway', 'steps'], ['path', 'track', 'footway', 'cycleway', 'steps']),
         layout: { visibility: visible(ocultar.callesMenores), 'line-cap': 'round' },
         paint: {
           'line-color': p.callePrincipal, 'line-opacity': 0.55,
@@ -117,8 +158,8 @@ export function construirEstiloMapa(
         },
       },
       {
-        id: 'calles-menores', type: 'line', source: FUENTE, 'source-layer': 'transportation',
-        filter: ['in', ['get', 'class'], ['literal', ['minor', 'service', 'unclassified', 'living_street', 'pedestrian']]],
+        id: 'calles-menores', type: 'line', source: FUENTE, 'source-layer': capa('transportation', 'streets'),
+        filter: enClases(['minor', 'service', 'unclassified', 'living_street', 'pedestrian'], ['residential', 'unclassified', 'service', 'living_street', 'pedestrian']),
         layout: { visibility: visible(ocultar.callesMenores), 'line-cap': 'round', 'line-join': 'round' },
         paint: {
           'line-color': p.calle,
@@ -126,8 +167,8 @@ export function construirEstiloMapa(
         },
       },
       {
-        id: 'calles-borde', type: 'line', source: FUENTE, 'source-layer': 'transportation',
-        filter: ['in', ['get', 'class'], ['literal', ['primary', 'secondary', 'tertiary', 'trunk']]],
+        id: 'calles-borde', type: 'line', source: FUENTE, 'source-layer': capa('transportation', 'streets'),
+        filter: enClases(['primary', 'secondary', 'tertiary', 'trunk'], ['primary', 'secondary', 'tertiary', 'trunk']),
         layout: { 'line-cap': 'round', 'line-join': 'round' },
         paint: {
           'line-color': p.etiqueta, 'line-opacity': 0.28,
@@ -135,8 +176,8 @@ export function construirEstiloMapa(
         },
       },
       {
-        id: 'calles-principales', type: 'line', source: FUENTE, 'source-layer': 'transportation',
-        filter: ['in', ['get', 'class'], ['literal', ['primary', 'secondary', 'tertiary', 'trunk']]],
+        id: 'calles-principales', type: 'line', source: FUENTE, 'source-layer': capa('transportation', 'streets'),
+        filter: enClases(['primary', 'secondary', 'tertiary', 'trunk'], ['primary', 'secondary', 'tertiary', 'trunk']),
         layout: { 'line-cap': 'round', 'line-join': 'round' },
         paint: {
           'line-color': p.callePrincipal,
@@ -144,8 +185,8 @@ export function construirEstiloMapa(
         },
       },
       {
-        id: 'autopistas', type: 'line', source: FUENTE, 'source-layer': 'transportation',
-        filter: ['==', ['get', 'class'], 'motorway'],
+        id: 'autopistas', type: 'line', source: FUENTE, 'source-layer': capa('transportation', 'streets'),
+        filter: esClase('motorway', 'motorway'),
         layout: { 'line-cap': 'round', 'line-join': 'round' },
         paint: {
           'line-color': p.callePrincipal,
@@ -153,15 +194,15 @@ export function construirEstiloMapa(
         },
       },
       {
-        id: 'ferrocarril', type: 'line', source: FUENTE, 'source-layer': 'transportation',
-        filter: ['==', ['get', 'class'], 'rail'],
+        id: 'ferrocarril', type: 'line', source: FUENTE, 'source-layer': capa('transportation', 'streets'),
+        filter: enClases(['rail'], ['rail', 'light_rail', 'subway', 'tram', 'narrow_gauge']),
         paint: {
           'line-color': p.etiqueta, 'line-opacity': 0.5,
           'line-dasharray': [4, 3], 'line-width': 1.1,
         },
       },
       {
-        id: 'limites', type: 'line', source: FUENTE, 'source-layer': 'boundary',
+        id: 'limites', type: 'line', source: FUENTE, 'source-layer': capa('boundary', 'boundaries'),
         filter: ['<=', ['get', 'admin_level'], 6],
         paint: {
           'line-color': p.etiqueta, 'line-opacity': 0.4,
@@ -169,16 +210,25 @@ export function construirEstiloMapa(
         },
       },
       {
-        id: 'etiquetas-agua', type: 'symbol', source: FUENTE, 'source-layer': 'water_name',
+        id: 'etiquetas-agua', type: 'symbol', source: FUENTE, 'source-layer': capa('water_name', 'water_polygons_labels'),
         layout: {
           ...etiquetaBase, visibility: visible(ocultar.etiquetas),
-          'text-size': 12, 'text-font': ['Noto Sans Italic'],
+          'text-size': 12, 'text-font': [fuenteItalica],
         },
         paint: { ...pinturaEtiqueta, 'text-color': p.agua },
       },
+      ...(vt ? [{
+        id: 'etiquetas-rio', type: 'symbol', source: FUENTE,
+        'source-layer': 'water_lines_labels',
+        layout: {
+          ...etiquetaBase, visibility: visible(ocultar.etiquetas),
+          'symbol-placement': 'line', 'text-size': 11,
+        },
+        paint: { ...pinturaEtiqueta, 'text-color': p.agua },
+      }] : []),
       {
         id: 'etiquetas-calle', type: 'symbol', source: FUENTE,
-        'source-layer': 'transportation_name', minzoom: zoomCalle,
+        'source-layer': capa('transportation_name', 'street_labels'), minzoom: zoomCalle,
         layout: {
           ...etiquetaBase, visibility: visible(ocultar.etiquetas),
           'symbol-placement': 'line', 'text-size': 11,
@@ -186,7 +236,7 @@ export function construirEstiloMapa(
         paint: pinturaEtiqueta,
       },
       {
-        id: 'etiquetas-poi', type: 'symbol', source: FUENTE, 'source-layer': 'poi',
+        id: 'etiquetas-poi', type: 'symbol', source: FUENTE, 'source-layer': capa('poi', 'pois'),
         minzoom: zoomPoi,
         layout: {
           ...etiquetaBase,
@@ -196,7 +246,7 @@ export function construirEstiloMapa(
         paint: { ...pinturaEtiqueta, 'text-opacity': 0.85 },
       },
       {
-        id: 'etiquetas-cumbre', type: 'symbol', source: FUENTE, 'source-layer': 'mountain_peak',
+        id: 'etiquetas-cumbre', type: 'symbol', source: FUENTE, 'source-layer': capa('mountain_peak', 'mountain_peaks'),
         minzoom: 11,
         layout: {
           ...etiquetaBase, visibility: visible(ocultar.etiquetas), 'text-size': 11,
@@ -204,20 +254,20 @@ export function construirEstiloMapa(
         paint: pinturaEtiqueta,
       },
       {
-        id: 'etiquetas-barrio', type: 'symbol', source: FUENTE, 'source-layer': 'place',
+        id: 'etiquetas-barrio', type: 'symbol', source: FUENTE, 'source-layer': capa('place', 'place_labels'),
         minzoom: zoomBarrio,
-        filter: ['in', ['get', 'class'], ['literal', ['suburb', 'neighbourhood', 'village', 'hamlet']]],
+        filter: enClases(['suburb', 'neighbourhood', 'village', 'hamlet'], ['suburb', 'neighbourhood', 'quarter', 'village', 'hamlet']),
         layout: {
           ...etiquetaBase, visibility: visible(ocultar.etiquetas), 'text-size': 12,
         },
         paint: pinturaEtiqueta,
       },
       {
-        id: 'etiquetas-lugar', type: 'symbol', source: FUENTE, 'source-layer': 'place',
-        filter: ['in', ['get', 'class'], ['literal', ['city', 'town', 'state', 'country']]],
+        id: 'etiquetas-lugar', type: 'symbol', source: FUENTE, 'source-layer': capa('place', 'place_labels'),
+        filter: enClases(['city', 'town', 'state', 'country'], ['city', 'town', 'capital', 'state_capital', 'state', 'country']),
         layout: {
           ...etiquetaBase, visibility: visible(ocultar.etiquetas),
-          'text-font': ['Noto Sans Bold'],
+          'text-font': [fuenteNegrita],
           'text-size': ['interpolate', ['linear'], ['zoom'], 6, 12, 12, 17, 16, 21],
           'text-letter-spacing': 0.04,
         },
@@ -228,7 +278,7 @@ export function construirEstiloMapa(
 }
 
 /** Estilo neutro para el modo «mapa plano». */
-export function construirEstiloPlano(): StyleSpecification {
+export function construirEstiloPlano(proveedor: ProveedorMapa = 'openfreemap'): StyleSpecification {
   const neutro: Estilo = {
     id: 'plano', nombre: 'Plano',
     paleta: {
@@ -242,6 +292,7 @@ export function construirEstiloPlano(): StyleSpecification {
     neutro, neutro.paleta,
     { edificios: false, callesMenores: false, etiquetas: false, pois: false },
     'normal',
+    proveedor,
   );
 }
 
