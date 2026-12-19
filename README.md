@@ -183,7 +183,8 @@ actualiza la CSP en los dos sitios o el navegador lo bloqueará.
   [Open Database License](https://www.openstreetmap.org/copyright).
   El crédito va siempre visible en una esquina, también en la imagen
   descargada y en el modo «solo el mapa»: es una obligación legal de
-  los datos, no una marca de terceros.
+  los datos, no una marca de terceros. Con cajetín inferior va sobre
+  el mapa, justo encima del cajetín, para no tapar nunca el QR.
 - Teselas vectoriales: [OpenFreeMap](https://openfreemap.org)
   (© OpenMapTiles, datos de OpenStreetMap), instancia pública gratuita
   sin clave ni límites de vistas. Si OpenFreeMap deja de responder

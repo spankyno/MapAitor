@@ -210,8 +210,13 @@ async function exportarConProveedor(
       });
     }
 
-    // Crédito legal, siempre, también en «solo mapa».
-    dibujarCredito(ctx, ancho, alto, paleta.etiqueta, paleta.fondo);
+    // Crédito legal, siempre, también en «solo mapa». Con cajetín
+    // inferior va sobre el mapa, justo encima del cajetín: en la
+    // esquina del lienzo caía encima del QR y lo deterioraba.
+    const limiteCredito = conCajetin && estado.salida.cajetinPosicion !== 'superior'
+      ? altoMapa
+      : alto;
+    dibujarCredito(ctx, ancho, limiteCredito, paleta.etiqueta, paleta.fondo);
 
     const formato = estado.salida.formato;
     let blob: Blob;
@@ -234,25 +239,67 @@ async function exportarConProveedor(
   }
 }
 
+export interface Rectangulo { x: number; y: number; ancho: number; alto: number }
+
+/**
+ * Caja del crédito OSM: alineada a la derecha, con su borde inferior
+ * `limiteInferior` (el borde inferior del mapa). Con cajetín inferior
+ * ese límite es el inicio del cajetín, así el crédito queda sobre el
+ * mapa y nunca encima del QR ni de su zona de silencio.
+ */
+export function rectanguloCredito(
+  ancho: number, limiteInferior: number, anchoTexto: number, tamano: number,
+): Rectangulo {
+  const margen = tamano * 0.7;
+  const cajaAncho = Math.min(ancho, anchoTexto + margen * 1.2);
+  const cajaAlto = tamano + margen;
+  return {
+    x: Math.max(0, ancho - cajaAncho - margen * 0.4),
+    y: Math.max(0, limiteInferior - cajaAlto - margen * 0.4),
+    ancho: cajaAncho,
+    alto: cajaAlto,
+  };
+}
+
+/** Rectángulo del QR dentro del cajetín (94 % de su alto, a la derecha). */
+export function rectanguloQrCajetin(
+  ancho: number, yCajetin: number, altoCajetin: number,
+): Rectangulo {
+  const margen = ancho * 0.035;
+  const lado = altoCajetin * 0.94;
+  return {
+    x: ancho - margen - lado,
+    y: yCajetin + (altoCajetin - lado) / 2,
+    ancho: lado,
+    alto: lado,
+  };
+}
+
 function dibujarCredito(
   ctx: CanvasRenderingContext2D,
-  ancho: number, alto: number, color: string, fondo: string,
+  ancho: number, limiteInferior: number, color: string, fondo: string,
 ): void {
   const texto = '© OpenStreetMap contributors';
-  const tamano = Math.max(13, Math.round(ancho * 0.009));
+  let tamano = Math.max(13, Math.round(ancho * 0.009));
   ctx.save();
   ctx.font = `${tamano}px system-ui, Arial, sans-serif`;
+  // En lienzos muy estrechos el crédito se reduce para caber entero.
+  const anchoTextoInicial = ctx.measureText(texto).width;
+  if (anchoTextoInicial > ancho * 0.92) {
+    tamano = Math.max(8, Math.floor(tamano * ((ancho * 0.92) / anchoTextoInicial)));
+    ctx.font = `${tamano}px system-ui, Arial, sans-serif`;
+  }
   ctx.textAlign = 'right';
   ctx.textBaseline = 'bottom';
   const margen = tamano * 0.7;
   const anchoTexto = ctx.measureText(texto).width;
+  const caja = rectanguloCredito(ancho, limiteInferior, anchoTexto, tamano);
   ctx.globalAlpha = 0.75;
   ctx.fillStyle = fondo;
-  ctx.fillRect(ancho - anchoTexto - margen * 1.6, alto - tamano - margen * 1.4,
-    anchoTexto + margen * 1.2, tamano + margen);
+  ctx.fillRect(caja.x, caja.y, caja.ancho, caja.alto);
   ctx.globalAlpha = 0.95;
   ctx.fillStyle = color;
-  ctx.fillText(texto, ancho - margen, alto - margen * 0.7);
+  ctx.fillText(texto, caja.x + caja.ancho - margen * 0.6, caja.y + caja.alto - margen * 0.3);
   ctx.restore();
 }
 
@@ -313,9 +360,11 @@ async function dibujarCajetin(
       const enlace = enlaceCompartido(estado, window.location.href);
       const qrUrl = await generarQrPngDataUrl(enlace, 960);
       const qr = await cargarImagen(qrUrl);
-      const lado = alto * 0.94; // lo mayor posible en el cajetín, con su margen blanco
-      xDerecha -= lado;
-      ctx.drawImage(qr, xDerecha, y + (alto - lado) / 2, lado, lado);
+      // Lo mayor posible en el cajetín, con su margen blanco.
+      const rectQr = rectanguloQrCajetin(ancho, y, alto);
+      const lado = rectQr.ancho;
+      xDerecha = rectQr.x;
+      ctx.drawImage(qr, rectQr.x, y + (alto - lado) / 2, lado, lado);
       xDerecha -= margen * 0.6;
     } catch {
       // Si el QR falla, el cajetín sale sin él; no es motivo para abortar.
